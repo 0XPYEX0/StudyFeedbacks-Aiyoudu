@@ -2,7 +2,6 @@ package me.xpyex.software.feedback.tasks.studyPrepare;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -253,14 +252,12 @@ public class PrintStudentStudy {
                     log.warn("  ! 未获取到题型 {} 的打印学案（可能未生成纸质版），跳过合并下载", typeName);
                     return;
                 }
-                singleTypeFinalUrl = AYDResponse.of(
-                    PrintStudy.MergeStudySplit.url
-                        .postUrlWithToken(PrintStudy.MergeStudySplit.of()
-                                              .setType(1)  // 仅题目
-                                              .setStudentId(student.getStudentId() + "")
-                                              .addAll(printLinks)
-                        )
-                );
+                singleTypeFinalUrl = PrintStudy.MergeStudySplit.url
+                                         .postUrlWithToken(PrintStudy.MergeStudySplit.of()
+                                                               .setType(1)  // 仅题目
+                                                               .setStudentId(student.getStudentId() + "")
+                                                               .addAll(printLinks))
+                                         .toResponse();
             }
             if (singleTypeFinalUrl.isSuccess()) {
                 log.info("  √ 题型 {} 学案合并完成", typeName);
@@ -272,11 +269,11 @@ public class PrintStudentStudy {
         });
 
         if (!pdfToMerge.isEmpty()) {
-            AYDResponse mergeResult = AYDResponse.of(MergePdf.url.postUrlWithToken(MergePdf.of().addAll(
+            AYDResponse mergeResult = MergePdf.url.postUrlWithToken(MergePdf.of().addAll(
                 pdfToMerge.stream()
                     .map(response -> response.getData().getAsString())
                     .collect(Collectors.toSet())
-            )));
+            )).toResponse();
             downloadPdf(mergeResult.getData().getAsString(), student, "所有题型合并结果");
         }
     }
@@ -285,14 +282,14 @@ public class PrintStudentStudy {
         PrintListening packet = PrintListening.of().setStudentId(student.getStudentId() + "");
         ArrayList<String> links = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            AYDResponse response = AYDResponse.of(PrintListening.queryListeningUrl.postUrlWithToken(packet));
+            AYDResponse response = PrintListening.queryListeningUrl.postUrlWithToken(packet).toResponse();
             if (response.isSuccess() && response.dataIsJsonObject()) {
                 links.add(response.getDataAsJsonObject().get("printStudyUrl").getAsString());
             } else {
                 LogUtil.logNecessary("打印 学生{} 的纸质学案 {} 过程出现错误，请注意", student.getRealName(), StudyType.LISTENING.getName());
             }
         }
-        return AYDResponse.of(MergePdf.url.postUrlWithToken(MergePdf.of().addAll(links)));
+        return MergePdf.url.postUrlWithToken(MergePdf.of().addAll(links)).toResponse();
     }
 
     /**
@@ -306,7 +303,7 @@ public class PrintStudentStudy {
                                      .setGenerateAnalysis(false)
                                      .setGenerateAnswer(false)
                                      .setPrintNum(printNum);
-        AYDResponse response = AYDResponse.of(PrintStudy.url.postUrlWithToken(printPacket));
+        AYDResponse response = PrintStudy.url.postUrlWithToken(printPacket).toResponse();
         TimeUtil.sleep(500);
         if (response != null && response.isSuccess()) {
             log.info("  √ 已生成学案 {} 份（每份 {} 篇）", printNum, articleNum);
@@ -323,7 +320,7 @@ public class PrintStudentStudy {
     private static Set<String> queryPrintUrls(StudentInfo student, StudyType type, int amount) {
         try {
             String url = StudyContentsUtil.getListStudyUrl(student, FinishedType.NOT_FINISHED, type, amount, null);
-            AYDResponse response = AYDResponse.of(url.getUrlWithToken());
+            AYDResponse response = url.getUrlWithToken().toResponse();
             if (response != null && response.isSuccess()) {
                 return StudyContentsUtil.getStudyContents(response).stream()
                            .map(StudyContentInfo::getPrintStudyUrl)

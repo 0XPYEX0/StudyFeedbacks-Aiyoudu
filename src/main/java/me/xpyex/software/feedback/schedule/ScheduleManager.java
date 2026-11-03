@@ -49,7 +49,9 @@ public class ScheduleManager {
         return new File(DIR + (name.isEmpty() ? "" : name + "_") + studentId + ".json");
     }
 
-    /** 在目录中定位某学生的课时配置文件（按 "_studentId.json" 后缀）；不存在返回 null */
+    /**
+     * 在目录中定位某学生的课时配置文件（按 "_studentId.json" 后缀）；不存在返回 null
+     */
     private static File locate(int studentId) {
         File dir = new File(DIR);
         File[] files = dir.exists() ? dir.listFiles() : null;
@@ -65,7 +67,9 @@ public class ScheduleManager {
         return locate(studentId) != null;
     }
 
-    /** 读取课时配置；文件不存在或解析失败返回 null */
+    /**
+     * 读取课时配置；文件不存在或解析失败返回 null
+     */
     public static StudentSchedule load(int studentId) {
         File file = locate(studentId);
         if (file == null) return null;
@@ -90,7 +94,9 @@ public class ScheduleManager {
         }
     }
 
-    /** 保存课时配置（目录不存在自动创建） */
+    /**
+     * 保存课时配置（目录不存在自动创建）
+     */
     public static boolean save(StudentSchedule schedule) {
         if (schedule == null) return false;
         if (schedule.getTotalLessons() < 0) schedule.setTotalLessons(0);
@@ -188,7 +194,7 @@ public class ScheduleManager {
      * 计算自从某日期后学生学习(打卡)了几天
      *
      * @param studentId 学生的ID
-     * @param date 从该日期开始算
+     * @param date      从该日期开始算
      * @return 上了几次课，或没上课为0
      */
     public static int getStudyDaysAfterDate(int studentId, LocalDate date, boolean includeTargetDay) {
@@ -213,7 +219,9 @@ public class ScheduleManager {
         return studentCount.get(key);
     }
 
-    /** 剩余课次 = 总次数 − 已上课次数（已上课次数来源见 {@link #attendedCount}） */
+    /**
+     * 剩余课次 = 总次数 − 已上课次数（已上课次数来源见 {@link #attendedCount}）
+     */
     public static int remainingLessons(StudentSchedule schedule) {
         if (schedule == null) return 0;
         return schedule.getTotalLessons() - attendedCount(schedule);

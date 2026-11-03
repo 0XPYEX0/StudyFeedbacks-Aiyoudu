@@ -41,7 +41,7 @@ public class ApplyStudentCard extends AYDPacket {
 
     @Override
     public AYDResponse sendToUrl() {
-        return AYDResponse.of(url.postUrlWithToken(this));
+        return url.postUrlWithToken(this).toResponse();
     }
 
     @Getter

@@ -44,9 +44,9 @@ public class ScheduleDialog extends JDialog {
             this.schedule = loaded;
         } else {
             this.schedule = StudentSchedule.of()
-                                    .setStudentId(student.getStudentId())
-                                    .setStartDate(ScheduleManager.toIso(today))
-                                    .setTotalLessons(30);
+                                .setStudentId(student.getStudentId())
+                                .setStartDate(ScheduleManager.toIso(today))
+                                .setTotalLessons(30);
         }
         this.schedule.setRealName(student.getRealName());
 
@@ -108,7 +108,9 @@ public class ScheduleDialog extends JDialog {
         add(main);
     }
 
-    /** 读取表单并保存；非法输入保留上次有效值并在控制台提示 */
+    /**
+     * 读取表单并保存；非法输入保留上次有效值并在控制台提示
+     */
     private void persist() {
         // 总次数
         String totalText = totalField.getText().trim();
@@ -137,8 +139,8 @@ public class ScheduleDialog extends JDialog {
         schedule.setRealName(student.getRealName());
         if (ScheduleManager.save(schedule)) {
             LogUtil.logNecessary("√ 已保存课时安排：" + student.getRealName()
-                                   + " 开始日期=" + schedule.getStartDate()
-                                   + " 总次数=" + schedule.getTotalLessons());
+                                     + " 开始日期=" + schedule.getStartDate()
+                                     + " 总次数=" + schedule.getTotalLessons());
         }
     }
 }

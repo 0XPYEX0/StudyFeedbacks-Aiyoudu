@@ -10,7 +10,6 @@ import me.xpyex.software.feedback.tasks.basis.TokenGetter;
 import me.xpyex.software.feedback.tasks.feedback.DeepSeekAnalyzer;
 import me.xpyex.software.feedback.tasks.feedback.StudentInfoCollector;
 import me.xpyex.software.feedback.tasks.studyPrepare.PrintStudentStudy;
-import me.xpyex.software.feedback.tasks.studyPrepare.RenewStudentCard;
 import me.xpyex.software.feedback.ui.MainWindow;
 import me.xpyex.software.feedback.util.NetworkUtil;
 import me.xpyex.software.feedback.util.TaskExecutor;
@@ -83,10 +82,6 @@ public class Main {
             } else if ("5".equals(command) || "print".equalsIgnoreCase(command) || "printStudy".equalsIgnoreCase(command)) {
                 System.out.println("开始批量处理学生...");
                 String error = TaskExecutor.executeTask(PrintStudentStudy::start, "PrintStudentStudy-Thread");
-                if (error != null) continue;
-            } else if ("6".equals(command) || "renew".equalsIgnoreCase(command) || "renewCard".equalsIgnoreCase(command)) {
-                System.out.println("开始批量续费学生卡...");
-                String error = TaskExecutor.executeTask(RenewStudentCard::start, "RenewStudentCard-Thread");
                 if (error != null) continue;
             } else if ("G".equalsIgnoreCase(command) || "get".equalsIgnoreCase(command) || "getURL".equalsIgnoreCase(command)) {
                 System.out.println("\n请输入要测试的 URL (或直接回车返回): ");

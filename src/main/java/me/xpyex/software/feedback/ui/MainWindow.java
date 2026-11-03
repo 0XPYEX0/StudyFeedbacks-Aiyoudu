@@ -34,7 +34,6 @@ import me.xpyex.software.feedback.tasks.basis.TokenGetter;
 import me.xpyex.software.feedback.tasks.feedback.DeepSeekAnalyzer;
 import me.xpyex.software.feedback.tasks.feedback.StudentInfoCollector;
 import me.xpyex.software.feedback.tasks.studyPrepare.PrintStudentStudy;
-import me.xpyex.software.feedback.tasks.studyPrepare.RenewStudentCard;
 import me.xpyex.software.feedback.util.LogUtil;
 import me.xpyex.software.feedback.util.NetworkUtil;
 import me.xpyex.software.feedback.util.TaskExecutor;
@@ -49,7 +48,9 @@ public class MainWindow extends JFrame {
     public static MainWindow current;
 
     private final Set<Integer> selectedIds = new LinkedHashSet<>();
-    /** 学生列表容器（单一视图，不再按时段分组） */
+    /**
+     * 学生列表容器（单一视图，不再按时段分组）
+     */
     private final JPanel listContainer = new JPanel(new BorderLayout());
 
     private JLabel statusLabel;
@@ -57,7 +58,6 @@ public class MainWindow extends JFrame {
     private JButton btnReadStudents;
     private JButton btnPrintStudy;
     private JButton btnFeedback;
-    private JButton btnRenewCard;
     private JButton btnStop;
     private JButton btnSettings;
 
@@ -140,7 +140,6 @@ public class MainWindow extends JFrame {
         btnReadStudents = button("读取学生", "读取学生信息并刷新下方表格");
         btnPrintStudy = button("批量打印学案", "对勾选学生按学案设置批量打印");
         btnFeedback = button("批量生成反馈", "采集档案 / AI 生成反馈");
-        btnRenewCard = button("续费学生卡", "按配置为学生卡续费");
         btnStop = button("停止任务", "立即停止当前正在运行的任务");
         btnStop.setBackground(new Color(255, 100, 100));
         btnSettings = button("偏好设置", "设置生成反馈时合并最近几条历史反馈");
@@ -149,7 +148,6 @@ public class MainWindow extends JFrame {
         bar.add(btnReadStudents);
         bar.add(btnPrintStudy);
         bar.add(btnFeedback);
-        bar.add(btnRenewCard);
         bar.add(btnStop);
         bar.add(btnSettings);
 
@@ -157,7 +155,7 @@ public class MainWindow extends JFrame {
 
         // 让任务运行期间自动禁用顶部按钮并更新状态栏
         TaskExecutor.initGUI(this, statusLabel, btnGetToken, btnReadStudents, btnPrintStudy,
-            btnFeedback, btnRenewCard, btnStop, btnSettings);
+            btnFeedback, btnStop, btnSettings);
         return bar;
     }
 
@@ -194,12 +192,6 @@ public class MainWindow extends JFrame {
             } else if (choice == 1) {
                 openAiFeedbackDialog();
             }
-        });
-
-        btnRenewCard.addActionListener(e -> {
-            if (!ensureStudents()) return;
-            RenewStudentDialog.showDialog(this, selected ->
-                                                    TaskExecutor.executeTask(() -> RenewStudentCard.startWithStudents(selected), "RenewStudentCard-Thread"));
         });
 
         btnStop.addActionListener(e -> TaskExecutor.stopCurrentTask());

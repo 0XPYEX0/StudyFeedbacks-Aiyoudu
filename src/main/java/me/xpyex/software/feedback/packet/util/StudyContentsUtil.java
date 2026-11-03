@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.experimental.ExtensionMethod;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.packet.in.StudyContentInfo;
@@ -12,6 +13,7 @@ import me.xpyex.software.feedback.packet.out.PrintListening;
 import me.xpyex.software.feedback.util.AiyouduUtil;
 import me.xpyex.software.feedback.util.GsonUtil;
 
+@ExtensionMethod(AiyouduUtil.class)
 public class StudyContentsUtil {
     // https://group.aiyoudu.cn/api2/student/study/applySupervisionPage?articleId=&studyType=1&current=1&size=12&readType=1&studentId=251838
     // articleId为文章ID，搜索时需要提供
@@ -52,7 +54,7 @@ public class StudyContentsUtil {
      */
     public static int getAverageDifficulty(long studentId, FinishedType finishedType, StudyType studyType, int averageAmount) {
         String url = getListStudyUrl(studentId, finishedType, studyType, averageAmount, null);
-        AYDResponse response = AYDResponse.of(AiyouduUtil.getUrlWithToken(url));
+        AYDResponse response = url.getUrlWithToken().toResponse();
         if (response.isSuccess()) {
             try {
                 return getStudyContents(response).stream()

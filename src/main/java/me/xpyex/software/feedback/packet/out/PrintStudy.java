@@ -55,10 +55,9 @@ public class PrintStudy extends AYDPacket {
     @NoArgsConstructor(staticName = "of")
     public static class MergeStudySplit extends AYDPacket {
         public static final String url = AiyouduUtil.apiUrl + "article/print/mergeSplit";
-
+        private final List<String> urlList = new ArrayList<>();
         private String studentId;
         private int type;  // 打印类型，0为全部，1为仅题目，2为仅答案，3为仅解析
-        private final List<String> urlList = new ArrayList<>();
 
         public MergeStudySplit addUrl(String url) {
             urlList.add(url);

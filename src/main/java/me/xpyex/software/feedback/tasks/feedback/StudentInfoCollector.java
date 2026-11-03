@@ -212,7 +212,7 @@ public class StudentInfoCollector {
     }
 
     public static DataInfo getStudentData(int id) {
-        AYDResponse obj = AYDResponse.of(dataInfoUrl.replace("{$id}", "" + id).getUrlWithToken());
+        AYDResponse obj = dataInfoUrl.replace("{$id}", "" + id).getUrlWithToken().toResponse();
         if (obj.isSuccess() && "成功".equals(obj.getMessage()) && obj.dataIsJsonObject()) {
             return GsonUtil.getGson().fromJson(obj.getData(), DataInfo.class);
         }

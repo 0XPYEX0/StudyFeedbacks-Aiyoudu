@@ -138,7 +138,7 @@ public class StudentReader {
 
     public static List<StudentInfo> getAllStudentsFromAPI() {
         ArrayList<StudentInfo> list = new ArrayList<>();
-        AYDResponse obj = AYDResponse.of(SearchStudents.url.postUrlWithToken(SearchStudents.of().setSize(100)));
+        AYDResponse obj = SearchStudents.url.postUrlWithToken(SearchStudents.of().setSize(100)).toResponse();
         if (obj.isSuccess() && obj.dataIsJsonObject()) {
             JsonArray students = obj.getDataAsJsonObject().getAsJsonArray("records");
             for (JsonElement student : students) {
@@ -156,7 +156,7 @@ public class StudentReader {
 
     public static void freshGroups() {
         groupIdByName.clear();
-        AYDResponse response = AYDResponse.of(GroupInfo.url.getUrlWithToken());
+        AYDResponse response = GroupInfo.url.getUrlWithToken().toResponse();
         if (response.isSuccess()) {
             response.getData().getAsJsonArray().asList().stream()
                 .map(e -> GsonUtil.getGson().fromJson(e, GroupInfo.class))
