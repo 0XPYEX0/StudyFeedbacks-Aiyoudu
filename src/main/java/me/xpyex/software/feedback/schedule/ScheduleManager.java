@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 import lombok.experimental.ExtensionMethod;
+import me.xpyex.software.feedback.Main;
 import me.xpyex.software.feedback.data.StudentSchedule;
 import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.packet.in.StudentSignIn;
@@ -134,8 +135,6 @@ public class ScheduleManager {
 
     /**
      * 已上课次数。
-     * <p>
-     * 目前占位返回 0，因此「剩余课次」暂时等于总次数。
      *
      * @param schedule 学生课时配置
      * @return 已上课次数
@@ -148,11 +147,16 @@ public class ScheduleManager {
     }
 
     private static int getStudyDayInMonth(int studentId, LocalDate afterDate, boolean includeTargetDay) {
+        // 缓存 key 必须带上「是否包含当天」，否则剩余课次(含当天)和上次反馈至今(不含当天)会共用同一个值
+        String cacheKey = toIso(afterDate) + (includeTargetDay ? "#含" : "#不含");
         StudentSchedule schedule = load(studentId);
         if (schedule != null) {
             if (schedule.getCountsInMonthAfterDate() != null) {
-                Integer i = schedule.getCountsInMonthAfterDate().get(toIso(afterDate));
-                if (i != null) return i;  // 没缓存的情况下应该去下面搜索
+                Integer i = schedule.getCountsInMonthAfterDate().get(cacheKey);
+                if (i != null) {
+                    if (Main.debug) log.info("[课时] 学生 {} 命中缓存：{} = {}", studentId, cacheKey, i);
+                    return i;  // 没缓存的情况下应该去下面搜索
+                }
             }
         }
         LocalDate computingMonth = afterDate.withDayOfMonth(1);  // 从第一天开始
@@ -161,32 +165,43 @@ public class ScheduleManager {
                                    .replace("{$student}", studentId + "")
                                    .replace("{$monthFirstDay}", toIso(computingMonth))  // 计算某个月的打卡天数
                                    .getUrlWithToken().toResponse();
+        if (response == null) {
+            if (Main.debug) log.error("[课时] 学生 {} 月份 {} 请求失败：响应为空（网络/鉴权问题）", studentId, computingMonth);
+            return -999;
+        }
         if (response.isSuccess() && response.dataIsJsonObject()) {
             StudentSignIn studentSignIn = response.getDataAsJsonObject().parseObj(StudentSignIn.class);
-            if (studentSignIn.getSignINList() == null) {
+            if (studentSignIn.getSignINList() == null || studentSignIn.getSignINList().isEmpty()) {
+                if (Main.debug) log.warn("[课时] 学生 {} 月份 {} 的 signINList 为空，按 0 次处理", studentId, computingMonth);
                 return 0;  // 检测的这个月没有打卡，就不用算了
             }
             long count = studentSignIn.getSignINList().stream()
-                             .filter(signIn -> signIn.getBronzeCount() + signIn.getSilverCount() + signIn.getGoldCount() > 0)  // 有打卡的日期
+                             .filter(signIn -> (signIn.getBronzeCount() + signIn.getSilverCount() + signIn.getGoldCount()) > 0)  // 有打卡的日期
                              .filter(signIn -> {
-                                 if (includeTargetDay && !afterDate.isAfter(parseIso(signIn.getDay())))
+                                 LocalDate day = parseIso(signIn.getDay());
+                                 if (day == null) return false;
+                                 if (includeTargetDay && !afterDate.isAfter(day))
                                      return true;  // 需要包含当天，只需要 检查天<=打卡天 就可以了
-                                 else if (!includeTargetDay && afterDate.isBefore(parseIso(signIn.getDay())))
+                                 else if (!includeTargetDay && afterDate.isBefore(day))
                                      return true;  // 如果不用包含当天，那就 检查天<打卡天
                                  return false;
                              })  // 只要收费日期不在打卡期前面
                              .count();
             int toInt = ((Long) count).intValue();
+            if (Main.debug) log.info("[课时] 学生 {} 月份 {}：起始={}，含当天={}，共 {} 次（响应 {} 条）",
+                studentId, computingMonth, afterDate, includeTargetDay, toInt, studentSignIn.getSignINList().size());
             // 不是最终月的情况下才存，是当前月不能存，因为学生可能后面还来上课
-            if (!computingMonth.equals(LocalDate.now().withDayOfMonth(1)) && schedule != null) {
+            if (!isSameMonth(computingMonth, LocalDate.now()) && schedule != null) {
                 if (schedule.getCountsInMonthAfterDate() == null) {
                     schedule.setCountsInMonthAfterDate(new HashMap<>());
                 }
-                schedule.getCountsInMonthAfterDate().put(toIso(afterDate), toInt);
+                schedule.getCountsInMonthAfterDate().put(cacheKey, toInt);
                 save(schedule);
             }
             return toInt;
         }
+        log.error("[课时] 学生 {} 月份 {} 请求失败：code={}, message={}",
+            studentId, computingMonth, response.getCode(), response.getMessage());
         return -999;
     }
 
@@ -208,15 +223,22 @@ public class ScheduleManager {
 
             LocalDate computingMonth = firstMonth;
             while (!computingMonth.isAfter(today)) {  // 只要计算中的这个月份不在今天之后，就算
+                boolean firstMonthOfDate = isSameMonth(date, computingMonth);
+                // 首月从 date 开始算；后续月份整月都在 date 之后，如果不能传当月1号，再按“严格大于”过滤，
+                // 否则每个月的 1 号都会被漏算
                 dates += getStudyDayInMonth(studentId,
-                    date.getYear() == computingMonth.getYear() && date.getMonth() == computingMonth.getMonth() ? date : computingMonth,
-                    // 和传入的date同一个月，就给date，不同月就给首天
-                    includeTargetDay);
+                    firstMonthOfDate ? date : computingMonth,
+                    // 和传入的date同一个月，就给date并且沿用是否含当天；不同月则整月都算
+                    !firstMonthOfDate || includeTargetDay);
                 computingMonth = computingMonth.plusMonths(1);  // 加一个月上去计算
             }
             studentCount.put(key, dates);
         }
         return studentCount.get(key);
+    }
+
+    private static boolean isSameMonth(LocalDate date, LocalDate computingMonth) {
+        return date.getYear() == computingMonth.getYear() && date.getMonth() == computingMonth.getMonth();
     }
 
     /**
