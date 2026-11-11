@@ -21,9 +21,9 @@ import me.xpyex.software.feedback.packet.out.PrintListening;
 import me.xpyex.software.feedback.packet.out.PrintStudy;
 import me.xpyex.software.feedback.packet.out.RecoverDay;
 import me.xpyex.software.feedback.packet.out.RecoverMonth;
+import me.xpyex.software.feedback.packet.util.PrintingFinishedType;
+import me.xpyex.software.feedback.packet.util.PrintingStudyType;
 import me.xpyex.software.feedback.packet.util.StudyContentsUtil;
-import me.xpyex.software.feedback.packet.util.StudyContentsUtil.FinishedType;
-import me.xpyex.software.feedback.packet.util.StudyContentsUtil.StudyType;
 import me.xpyex.software.feedback.study.StudyConfigManager;
 import me.xpyex.software.feedback.tasks.basis.StudentReader;
 import me.xpyex.software.feedback.tasks.basis.StudentUpdater;
@@ -215,7 +215,7 @@ public class PrintStudentStudy {
                 return;
             }
 
-            StudyType type = StudyContentsUtil.StudyType.getStudyTypeByName(typeName);
+            PrintingStudyType type = PrintingStudyType.getStudyTypeByName(typeName);
             if (type == null) {
                 log.warn("  ! 未知题型：{}，已跳过", typeName);
                 return;
@@ -230,8 +230,8 @@ public class PrintStudentStudy {
                 return;
             }
             AYDResponse singleTypeFinalUrl;
-            int perCopy = type == StudyType.NORMAL_READ ? ARTICLES_PER_COPY : 1;
-            if (type == StudyType.LISTENING) {
+            int perCopy = type == PrintingStudyType.NORMAL_READ ? ARTICLES_PER_COPY : 1;
+            if (type == PrintingStudyType.LISTENING) {
                 singleTypeFinalUrl = printListeningStudy(student, count);
             } else {
                 log.info("  → 按题型打印：{} × {} 篇", typeName, count);
@@ -286,7 +286,7 @@ public class PrintStudentStudy {
             if (response.isSuccess() && response.dataIsJsonObject()) {
                 links.add(response.getDataAsJsonObject().get("printStudyUrl").getAsString());
             } else {
-                LogUtil.logNecessary("打印 学生{} 的纸质学案 {} 过程出现错误，请注意", student.getRealName(), StudyType.LISTENING.getName());
+                LogUtil.logNecessary("打印 学生{} 的纸质学案 {} 过程出现错误，请注意", student.getRealName(), PrintingStudyType.LISTENING.getName());
             }
         }
         return MergePdf.url.postUrlWithToken(MergePdf.of().addAll(links)).toResponse();
@@ -295,7 +295,7 @@ public class PrintStudentStudy {
     /**
      * 发送一次打印学案请求（该题型的x"份"）
      */
-    private static AYDResponse printCopy(StudentInfo student, int articleNum, int printNum, StudyType type) {
+    private static AYDResponse printCopy(StudentInfo student, int articleNum, int printNum, PrintingStudyType type) {
         PrintStudy printPacket = PrintStudy.of()
                                      .setStudentId(student.getStudentId())
                                      .setArticleNum(articleNum)
@@ -317,9 +317,9 @@ public class PrintStudentStudy {
     /**
      * 拉取某学生某题型待反馈的学案 printUrl（用于合并）
      */
-    private static Set<String> queryPrintUrls(StudentInfo student, StudyType type, int amount) {
+    private static Set<String> queryPrintUrls(StudentInfo student, PrintingStudyType type, int amount) {
         try {
-            String url = StudyContentsUtil.getListStudyUrl(student, FinishedType.NOT_FINISHED, type, amount, null);
+            String url = StudyContentsUtil.getListStudyUrl(student, PrintingFinishedType.NOT_FINISHED, type, amount, null);
             AYDResponse response = url.getUrlWithToken().toResponse();
             if (response != null && response.isSuccess()) {
                 return StudyContentsUtil.getStudyContents(response).stream()

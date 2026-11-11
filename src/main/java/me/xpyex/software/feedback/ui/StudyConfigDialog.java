@@ -21,7 +21,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import me.xpyex.software.feedback.data.StudyConfig;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
-import me.xpyex.software.feedback.packet.util.StudyContentsUtil.StudyType;
+import me.xpyex.software.feedback.packet.util.PrintingStudyType;
 import me.xpyex.software.feedback.study.StudyConfigManager;
 
 /**
@@ -32,7 +32,7 @@ import me.xpyex.software.feedback.study.StudyConfigManager;
 public class StudyConfigDialog extends JDialog {
     private final StudentInfo student;
     private final StudyConfig config;
-    private final Map<StudyType, JTextField> countFields = new EnumMap<>(StudyType.class);
+    private final Map<PrintingStudyType, JTextField> countFields = new EnumMap<>(PrintingStudyType.class);
     private boolean initializing = true; // 防止初始化填充字段时触发保存
 
     private StudyConfigDialog(JFrame parent, StudentInfo student) {
@@ -70,7 +70,7 @@ public class StudyConfigDialog extends JDialog {
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         int row = 0;
-        for (StudyType type : StudyType.values()) {
+        for (PrintingStudyType type : PrintingStudyType.values()) {
             gbc.gridx = 0;
             gbc.gridy = row;
             gbc.weightx = 1.0;
@@ -136,7 +136,7 @@ public class StudyConfigDialog extends JDialog {
     /**
      * 保存当前题型篇数；非法/负数输入在控制台提示并重置为 0
      */
-    private void saveType(StudyType type, JTextField field) {
+    private void saveType(PrintingStudyType type, JTextField field) {
         if (initializing) return;
         String text = field.getText().trim();
         if (text.isEmpty()) {
@@ -165,7 +165,7 @@ public class StudyConfigDialog extends JDialog {
         StudyConfigManager.save(config);
     }
 
-    private void resetField(StudyType type, JTextField field) {
+    private void resetField(PrintingStudyType type, JTextField field) {
         initializing = true;
         try {
             field.setText("0");

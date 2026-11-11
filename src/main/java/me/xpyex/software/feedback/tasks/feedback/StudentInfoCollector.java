@@ -12,6 +12,8 @@ import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.packet.in.DataInfo;
 import me.xpyex.software.feedback.packet.in.FinishedTaskPanel;
 import me.xpyex.software.feedback.packet.in.SinglePanel;
+import me.xpyex.software.feedback.packet.util.PrintingFinishedType;
+import me.xpyex.software.feedback.packet.util.PrintingStudyType;
 import me.xpyex.software.feedback.packet.util.StudyContentsUtil;
 import me.xpyex.software.feedback.tasks.basis.StudentReader;
 import me.xpyex.software.feedback.util.AiyouduUtil;
@@ -279,11 +281,11 @@ public class StudentInfoCollector {
                                    .replace("{$task}", singlePanel.getTitle())
                                    .replace("{$amount}", singlePanel.getAmount())
                                    .replace("{$rate}", singlePanel.getRate().replace("正确率", ""));
-                StudyContentsUtil.StudyType studyType = StudyContentsUtil.StudyType.getStudyTypeByName(singlePanel.getTitle());
+                PrintingStudyType studyType = PrintingStudyType.getStudyTypeByName(singlePanel.getTitle());
                 if (studyType != null) {
                     int averageDifficulty = StudyContentsUtil.getAverageDifficulty(
                         studentInfo.getStudentId(),
-                        singlePanel.getTitle().contains("纸面") ? StudyContentsUtil.FinishedType.FINISHED_PAPER : StudyContentsUtil.FinishedType.FINISHED_ONLINE,
+                        singlePanel.getTitle().contains("纸面") ? PrintingFinishedType.FINISHED_PAPER : PrintingFinishedType.FINISHED_ONLINE,
                         studyType,
                         Integer.parseInt(singlePanel.getAmount().replaceAll("[^0-9]", ""))  //替换所有非数字的内容为空
                     );

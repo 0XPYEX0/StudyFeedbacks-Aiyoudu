@@ -22,9 +22,6 @@ public class StudyConfigManager {
     public static final String DIR = "data/study/";
     private static final Logger log = LoggerFactory.getLogger(StudyConfigManager.class.getSimpleName());
 
-    private StudyConfigManager() {
-    }
-
     /**
      * 依据当前学生信息生成配置文件名（清理 Windows 非法字符）
      */

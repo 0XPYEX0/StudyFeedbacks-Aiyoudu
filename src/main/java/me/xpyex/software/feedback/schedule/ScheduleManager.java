@@ -166,13 +166,15 @@ public class ScheduleManager {
                                    .replace("{$monthFirstDay}", toIso(computingMonth))  // 计算某个月的打卡天数
                                    .getUrlWithToken().toResponse();
         if (response == null) {
-            if (Main.debug) log.error("[课时] 学生 {} 月份 {} 请求失败：响应为空（网络/鉴权问题）", studentId, computingMonth);
+            if (Main.debug)
+                log.error("[课时] 学生 {} 月份 {} 请求失败：响应为空（网络/鉴权问题）", studentId, computingMonth);
             return -999;
         }
         if (response.isSuccess() && response.dataIsJsonObject()) {
             StudentSignIn studentSignIn = response.getDataAsJsonObject().parseObj(StudentSignIn.class);
             if (studentSignIn.getSignINList() == null || studentSignIn.getSignINList().isEmpty()) {
-                if (Main.debug) log.warn("[课时] 学生 {} 月份 {} 的 signINList 为空，按 0 次处理", studentId, computingMonth);
+                if (Main.debug)
+                    log.warn("[课时] 学生 {} 月份 {} 的 signINList 为空，按 0 次处理", studentId, computingMonth);
                 return 0;  // 检测的这个月没有打卡，就不用算了
             }
             long count = studentSignIn.getSignINList().stream()
@@ -230,6 +232,7 @@ public class ScheduleManager {
                     firstMonthOfDate ? date : computingMonth,
                     // 和传入的date同一个月，就给date并且沿用是否含当天；不同月则整月都算
                     !firstMonthOfDate || includeTargetDay);
+                // 不是首月的情况下，必须传入true，否则每月第一天如果有上课会被吞掉
                 computingMonth = computingMonth.plusMonths(1);  // 加一个月上去计算
             }
             studentCount.put(key, dates);

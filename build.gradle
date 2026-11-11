@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'me.xpyex.software'
-version = '17'
+version = '18'
 
 repositories {
     mavenCentral()
