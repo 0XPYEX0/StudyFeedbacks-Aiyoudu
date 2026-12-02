@@ -8,6 +8,9 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -357,8 +360,16 @@ public class MainWindow extends JFrame {
         List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(studentId, 1);
         JLabel countsAfterLastFeedback = cellLabel("——");
         if (recent != null && !recent.isEmpty()) {
-            int day = ScheduleManager.getStudyDaysAfterDate(studentId, ScheduleManager.parseIso(recent.get(0).getDate()), false);
-            countsAfterLastFeedback = cellLabel("" + day);
+            LocalDate lastDay = ScheduleManager.parseIso(recent.get(0).getDate());
+            int day = ScheduleManager.getStudyDaysAfterDate(studentId, lastDay, false);
+
+            WeekFields wf = WeekFields.ISO; // 周一为一周起点
+            long weeksBetween = ChronoUnit.WEEKS.between(
+                lastDay.with(wf.dayOfWeek(), 1),   // 各自所在周的周一
+                LocalDate.now().with(wf.dayOfWeek(), 1)
+            ) - 1;
+
+            countsAfterLastFeedback = cellLabel(day + "次(" + weeksBetween + "周)");
         }
         row.add(countsAfterLastFeedback);
 

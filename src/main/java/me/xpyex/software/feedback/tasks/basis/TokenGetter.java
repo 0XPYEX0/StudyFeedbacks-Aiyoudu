@@ -33,9 +33,10 @@ public class TokenGetter {
             log.info(">>> 正在启动浏览器，请登录...");
             log.info("提示：请在浏览器中完成登录，程序将一直等待直到登录成功或您关闭软件");
 
+            long start = System.currentTimeMillis();
             AiyouduUtil.loginUsingBrowser();
 
-            while (!AiyouduUtil.hasToken()) {
+            while (!AiyouduUtil.hasToken() && (System.currentTimeMillis() - start) < 60 * 1000) {
                 log.info("等待 Token...");
                 if (TimeUtil.sleep(2000) != null) {
                     log.error("等待被中断");

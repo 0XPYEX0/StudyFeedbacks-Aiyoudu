@@ -20,11 +20,15 @@ public enum PrintingStudyType {
     private String name;
 
     public static PrintingStudyType getStudyTypeByName(String name) {
+        if (name == null || name.isEmpty()) return null;
         if (name.contains("精准")) {
             return NORMAL_READ;
         } else if (name.contains("完形")) {
             return COMPLETION;
         }
-        return Arrays.stream(values()).filter(type -> type.getName().equals(name)).findAny().orElse(null);
+        return Arrays.stream(values())
+                   .filter(type -> name.contains(type.getName()))
+                   .findAny()
+                   .orElse(null);
     }
 }

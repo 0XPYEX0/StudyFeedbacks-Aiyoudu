@@ -21,7 +21,10 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import me.xpyex.software.feedback.data.StudentFeedbackHistory;
+import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
+import me.xpyex.software.feedback.schedule.ScheduleManager;
 import me.xpyex.software.feedback.tasks.feedback.DeepSeekAnalyzer;
 import me.xpyex.software.feedback.tasks.feedback.StudentInfoCollector;
 import me.xpyex.software.feedback.util.TaskExecutor;
@@ -126,7 +129,12 @@ public class StudentActionDialog extends JDialog {
      * 为单个学生采集档案：先询问日期范围（默认上周）
      */
     private void collectOne() {
-        JTextField startField = new JTextField(LocalDate.now().minusWeeks(1).with(DayOfWeek.MONDAY).format(FORMAT), 10);
+        List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(student.getStudentId(), 1);
+        JTextField startField = new JTextField(
+            (recent != null && !recent.isEmpty() ?
+                 ScheduleManager.parseIso(recent.get(0).getDate()).plusDays(1) :
+                 LocalDate.now().minusWeeks(1).with(DayOfWeek.MONDAY))
+                .format(FORMAT), 10);
         JTextField endField = new JTextField(LocalDate.now().minusWeeks(1).with(DayOfWeek.SUNDAY).format(FORMAT), 10);
 
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
@@ -150,7 +158,7 @@ public class StudentActionDialog extends JDialog {
             return;
         }
 
-        StudentInfoCollector.setSelectedStudents(java.util.List.of(student));
+        StudentInfoCollector.setSelectedStudents(List.of(student));
         StudentInfoCollector.setStart(start);
         StudentInfoCollector.setEnd(end);
         dispose();

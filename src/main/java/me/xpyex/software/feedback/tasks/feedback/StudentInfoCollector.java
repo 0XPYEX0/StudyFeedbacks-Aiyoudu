@@ -33,13 +33,13 @@ import org.slf4j.LoggerFactory;
 @ExtensionMethod(AiyouduUtil.class)
 public class StudentInfoCollector {
     private static final Logger log = LoggerFactory.getLogger(StudentInfoCollector.class.getSimpleName());
+    //摸底短语: {$phraseStart}个
+    //当前短语: {$phraseNum}个
     private static final String defInfo = """
         {$name}{$start}-{$end}课堂反馈
         ♦️【累计学情数据】
              摸底词汇: {$vocabularyStart}个
              当前词汇: {$vocabulary}个
-             摸底短语: {$phraseStart}个
-             当前短语: {$phraseNum}个
              初阅读力: {$readAbilityStart}
              现阅读力: {$readAbility}
         📚词汇部分
@@ -47,11 +47,13 @@ public class StudentInfoCollector {
              测试词汇: {$checkWord}个
              词汇增长: {$increaseWord}个
              复习词汇: {$reviewWord}个
+        """;
+    /*
         🧩短语部分
              学习短语: {$studyPhrase}个
              测试短语: {$checkPhrase}个
              短语增长: {$increasePhrase}个
-        """;
+     */
     private static final String panelInfo = """
         {$icon}{$task}
              完成篇幅: {$amount}
