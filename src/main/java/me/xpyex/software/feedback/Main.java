@@ -41,6 +41,10 @@ public class Main {
                 continue;
             }
             if ("1".equals(command) || "getToken".equalsIgnoreCase(command)) {
+                // 已存在 Token 时先询问是否覆盖（复用主循环的 Scanner，避免并发读取 System.in）
+                if (!TokenGetter.confirmOverwriteFromCli(in)) {
+                    continue;
+                }
                 System.out.println(waitSeconds + " 秒后打开由本程序控制的 Edge 页面，请你手动登录");
                 System.out.println("如果没有安装 Edge 浏览器，请安装，因为使用了 EdgeDriver");
                 TimeUtil.sleep(waitSeconds * 1000L);

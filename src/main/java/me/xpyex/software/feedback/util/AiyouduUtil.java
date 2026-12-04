@@ -22,6 +22,14 @@ public class AiyouduUtil {
         return token != null && !token.isEmpty();
     }
 
+    /**
+     * 清除当前登录状态（Token 及旧会话 Cookie），用于用户确认“覆盖 Token”后重新登录
+     */
+    public static void clearToken() {
+        token = null;
+        savedCookies.clear();
+    }
+
     public static AYDResponse toResponse(String jsonUrl) {
         return AYDResponse.of(jsonUrl);
     }
