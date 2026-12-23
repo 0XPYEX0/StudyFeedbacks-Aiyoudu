@@ -90,6 +90,41 @@ public class AiStudyDialog extends JDialog {
         new AiStudyDialog(parent, student).setVisible(true);
     }
 
+    /**
+     * 展示只读结果文本（支持一键复制），供单生/批量任务单使用
+     */
+    public static void showResultDialog(JFrame parent, String title, String content) {
+        JDialog dialog = new JDialog(parent, title, true);
+        JPanel main = new JPanel(new BorderLayout(8, 8));
+        main.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JTextArea area = new JTextArea(content, 20, 60);
+        area.setFont(UiTheme.plain(13));
+        area.setEditable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        main.add(new JScrollPane(area), BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        JButton copyBtn = new JButton("复制全部");
+        JButton closeBtn = new JButton("关闭");
+        copyBtn.addActionListener(e -> {
+            area.selectAll();
+            area.copy();
+            area.setCaretPosition(0);
+        });
+        closeBtn.addActionListener(e -> dialog.dispose());
+        bottom.add(copyBtn);
+        bottom.add(closeBtn);
+        main.add(bottom, BorderLayout.SOUTH);
+
+        dialog.setContentPane(main);
+        dialog.pack();
+        dialog.setSize(new Dimension(880, 740));
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+    }
+
     private static JTextField numericField(int columns) {
         JTextField field = new JTextField(columns);
         field.setFont(UiTheme.plain(13));

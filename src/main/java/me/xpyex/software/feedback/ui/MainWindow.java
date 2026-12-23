@@ -40,6 +40,7 @@ import me.xpyex.software.feedback.data.StudentSchedule;
 import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.schedule.ScheduleManager;
+import me.xpyex.software.feedback.tasks.ai.TaskSheetGenerator;
 import me.xpyex.software.feedback.tasks.basis.StudentReader;
 import me.xpyex.software.feedback.tasks.basis.TokenGetter;
 import me.xpyex.software.feedback.tasks.feedback.DeepSeekAnalyzer;
@@ -113,8 +114,10 @@ public class MainWindow extends JFrame {
     private JButton btnReadStudents;
     private JButton btnPrintStudy;
     private JButton btnFeedback;
+    private JButton btnBatchTaskSheet;
     private JButton btnStop;
     private JButton btnSettings;
+
     public MainWindow() {
         initUI();
     }
@@ -318,6 +321,7 @@ public class MainWindow extends JFrame {
         btnReadStudents = button("读取学生", "读取学生信息并刷新下方表格");
         btnPrintStudy = button("批量打印学案", "对勾选学生按学案设置批量打印");
         btnFeedback = button("批量生成反馈", "采集档案 / AI 生成反馈");
+        btnBatchTaskSheet = button("批量生成AI任务单", "对表格中勾选的学生批量生成 AI 任务单");
         btnStop = button("停止任务", "立即停止当前正在运行的任务");
         btnStop.setBackground(new Color(255, 100, 100));
         btnSettings = button("偏好设置", "设置生成反馈时合并最近几条历史反馈");
@@ -326,6 +330,7 @@ public class MainWindow extends JFrame {
         bar.add(btnReadStudents);
         bar.add(btnPrintStudy);
         bar.add(btnFeedback);
+        bar.add(btnBatchTaskSheet);
         bar.add(btnStop);
         bar.add(btnSettings);
 
@@ -333,7 +338,7 @@ public class MainWindow extends JFrame {
 
         // 让任务运行期间自动禁用顶部按钮并更新状态栏
         TaskExecutor.initGUI(this, statusLabel, btnGetToken, btnReadStudents, btnPrintStudy,
-            btnFeedback, btnSettings);
+            btnFeedback, btnBatchTaskSheet, btnSettings);
         return bar;
     }
 
@@ -385,6 +390,45 @@ public class MainWindow extends JFrame {
             } else if (choice == 1) {
                 openAiFeedbackDialog();
             }
+        });
+
+        btnBatchTaskSheet.addActionListener(e -> {
+            if (!ensureStudents()) return;
+            List<StudentInfo> selected = getSelectedStudents();
+            if (selected.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "请先在表格中勾选学生！", "提示", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            int lessonCount = TaskSheetGenerator.getLessonCount();
+            int examCount = TaskSheetGenerator.getExamCount();
+            TaskExecutor.executeTask(() -> {
+                List<String> results = new ArrayList<>();
+                int total = selected.size();
+                int current = 0;
+                for (StudentInfo student : selected) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        log("批量生成AI任务单已中断");
+                        break;
+                    }
+                    current++;
+                    TaskExecutor.updateStatus("批量生成AI任务单 " + current + "/" + total + "：" + student.getRealName());
+                    try {
+                        results.add(TaskSheetGenerator.generate(student, lessonCount, examCount));
+                    } catch (Exception ex) {
+                        LogUtil.logNecessary("✗ 生成 " + student.getRealName() + " 的 AI 任务单失败：" + ex.getMessage());
+                    }
+                }
+                String joined = String.join("\n\n", results);
+                SwingUtilities.invokeLater(() -> {
+                    if (joined.isBlank()) {
+                        JOptionPane.showMessageDialog(this, "未能生成任何 AI 任务单，请查看控制台日志",
+                            "提示", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                    log("批量生成AI任务单完成，共 " + results.size() + " 份");
+                    AiStudyDialog.showResultDialog(this, "批量AI任务单", joined);
+                });
+            }, "BatchTaskSheet-Thread");
         });
 
         btnStop.addActionListener(e -> TaskExecutor.stopCurrentTask());
