@@ -2,20 +2,26 @@ package me.xpyex.software.feedback.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.WeekFields;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JFrame;
@@ -47,7 +53,69 @@ import me.xpyex.software.feedback.util.TimeUtil;
  * 每行代表一名学生：勾选框 | 学生姓名 | 年级 | 剩余课次(≤5 红字加粗) | 课时安排 | 学案设置 | 反馈相关 | 上次反馈至今(次)
  */
 public class MainWindow extends JFrame {
+    private static Comparator<StudentInfo> studentOrder = StudentReader.DISPLAY_ORDER;  // 排序
     public static MainWindow current;
+
+    // ==================== 排序器 ====================
+
+    // 空值（无课时配置 / 无历史反馈）始终排最后，不随升降序反转
+    private static final Comparator<Integer> INT_ASC = Comparator.nullsLast(Integer::compareTo);
+    private static final Comparator<Integer> INT_DESC = Comparator.nullsLast(Comparator.<Integer>reverseOrder());
+
+    private static final Comparator<StudentInfo> BY_NAME_ASC =
+        Comparator.comparing(StudentInfo::getRealName, Comparator.nullsLast(String::compareTo));
+    private static final Comparator<StudentInfo> BY_NAME_DESC =
+        Comparator.comparing(StudentInfo::getRealName, Comparator.nullsLast(Comparator.<String>reverseOrder()));
+
+    private static final Comparator<StudentInfo> BY_REMAINING_ASC =
+        Comparator.<StudentInfo, Integer>comparing(MainWindow::remainingKey, INT_ASC);
+    private static final Comparator<StudentInfo> BY_REMAINING_DESC =
+        Comparator.<StudentInfo, Integer>comparing(MainWindow::remainingKey, INT_DESC);
+
+    private static final Comparator<StudentInfo> BY_FEEDBACK_ASC =
+        Comparator.<StudentInfo, Integer>comparing(MainWindow::feedbackKey, INT_ASC);
+    private static final Comparator<StudentInfo> BY_FEEDBACK_DESC =
+        Comparator.<StudentInfo, Integer>comparing(MainWindow::feedbackKey, INT_DESC);
+
+    /**
+     * 排序键缓存：每次 refreshAll 清空，避免排序比较时反复读文件 / 算课时
+     */
+    private static final Map<Integer, Integer> remainingKeys = new HashMap<>();
+    private static final Map<Integer, Integer> feedbackKeys = new HashMap<>();
+
+    private static void clearSortKeyCache() {
+        remainingKeys.clear();
+        feedbackKeys.clear();
+    }
+
+    /**
+     * 剩余课次排序键：无课时配置返回 null（排最后）
+     */
+    private static Integer remainingKey(StudentInfo student) {
+        int id = student.getStudentId();
+        if (!remainingKeys.containsKey(id)) {
+            StudentSchedule schedule = ScheduleManager.load(id);
+            remainingKeys.put(id, schedule == null ? null : ScheduleManager.remainingLessons(schedule));
+        }
+        return remainingKeys.get(id);
+    }
+
+    /**
+     * 上次反馈至今上课次数排序键：无历史反馈返回 null（排最后）
+     */
+    private static Integer feedbackKey(StudentInfo student) {
+        int id = student.getStudentId();
+        if (!feedbackKeys.containsKey(id)) {
+            Integer value = null;
+            List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(id, 1);
+            if (recent != null && !recent.isEmpty()) {
+                LocalDate lastDay = ScheduleManager.parseIso(recent.get(0).getDate());
+                value = ScheduleManager.getStudyDaysAfterDate(id, lastDay, false);
+            }
+            feedbackKeys.put(id, value);
+        }
+        return feedbackKeys.get(id);
+    }
 
     private final Set<Integer> selectedIds = new LinkedHashSet<>();
     /**
@@ -250,8 +318,9 @@ public class MainWindow extends JFrame {
             p.add(empty, BorderLayout.CENTER);
             listContainer.add(p, BorderLayout.CENTER);
         } else {
+            clearSortKeyCache();
             List<StudentInfo> all = students.values().stream()
-                                        .sorted(StudentReader.DISPLAY_ORDER)
+                                        .sorted(studentOrder == null ? StudentReader.DISPLAY_ORDER : studentOrder)
                                         .toList();
             listContainer.add(buildStudentList(all), BorderLayout.CENTER);
         }
@@ -268,7 +337,7 @@ public class MainWindow extends JFrame {
 
         List<JCheckBox> rowBoxes = new ArrayList<>();
         JPanel rowsPanel = new JPanel();
-        rowsPanel.setLayout(new javax.swing.BoxLayout(rowsPanel, javax.swing.BoxLayout.Y_AXIS));
+        rowsPanel.setLayout(new BoxLayout(rowsPanel, BoxLayout.Y_AXIS));
         for (StudentInfo student : students) {
             rowsPanel.add(buildStudentRow(student, rowBoxes));
         }
@@ -298,14 +367,49 @@ public class MainWindow extends JFrame {
         });
 
         header.add(selectAll);
-        header.add(headerLabel("学生姓名"));
-        header.add(headerLabel("年级"));
-        header.add(headerLabel("剩余课次"));
+        header.add(sortableHeader("学生姓名", BY_NAME_ASC, BY_NAME_DESC));
+        header.add(defaultOrderHeader());
+        header.add(sortableHeader("剩余课次", BY_REMAINING_ASC, BY_REMAINING_DESC));
         header.add(headerLabel("课时安排"));
         header.add(headerLabel("学案设置"));
         header.add(headerLabel("反馈相关"));
-        header.add(headerLabel("上次反馈至今(次)"));
+        header.add(sortableHeader("上次反馈至今(次)", BY_FEEDBACK_ASC, BY_FEEDBACK_DESC));
         return header;
+    }
+
+    /**
+     * 可点击排序表头：点击在正序 / 倒序之间切换，当前方向以 ▲ / ▼ 标示
+     */
+    private JLabel sortableHeader(String base, Comparator<StudentInfo> asc, Comparator<StudentInfo> desc) {
+        String suffix = studentOrder == asc ? " ▲" : studentOrder == desc ? " ▼" : "";
+        JLabel l = headerLabel(base + suffix);
+        l.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        l.setToolTipText("点击按「" + base + "」正序 / 倒序排序");
+        l.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                studentOrder = (studentOrder == asc) ? desc : asc;
+                refreshAll();
+            }
+        });
+        return l;
+    }
+
+    /**
+     * 年级表头：点击恢复默认排序（年级为主 + 姓名为辅）
+     */
+    private JLabel defaultOrderHeader() {
+        JLabel l = headerLabel("年级");
+        l.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        l.setToolTipText("点击恢复默认排序（年级为主 + 姓名为辅）");
+        l.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                studentOrder = StudentReader.DISPLAY_ORDER;
+                refreshAll();
+            }
+        });
+        return l;
     }
 
     /**
