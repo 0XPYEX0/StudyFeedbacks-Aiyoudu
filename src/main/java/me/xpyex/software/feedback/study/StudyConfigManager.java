@@ -1,14 +1,10 @@
 package me.xpyex.software.feedback.study;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import me.xpyex.software.feedback.data.StudyConfig;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
-import me.xpyex.software.feedback.util.GsonUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import me.xpyex.software.feedback.util.StudentFileStore;
 
 /**
  * 学案配置管理器：读写 config/study/{真实姓名}_{studentId}.json。
@@ -20,23 +16,17 @@ public class StudyConfigManager {
      * 学案配置根目录
      */
     public static final String DIR = "data/study/";
-    private static final Logger log = LoggerFactory.getLogger(StudyConfigManager.class.getSimpleName());
+    private static final StudentFileStore STORE = StudentFileStore.of(DIR, "未命名");
 
     /**
      * 依据当前学生信息生成配置文件名（清理 Windows 非法字符）
      */
     public static File fileOf(StudentInfo student) {
-        String name = sanitize(student.getRealName());
-        return new File(DIR + name + "_" + student.getStudentId() + ".json");
+        return STORE.fileFor(student.getRealName(), student.getStudentId());
     }
 
     public static File fileBySuffix(int studentId) {
         return new File(DIR + "_" + studentId + ".json");
-    }
-
-    private static String sanitize(String name) {
-        if (name == null) name = "未命名";
-        return name.replaceAll("[/\\\\:*?\"<>|]", "_").trim();
     }
 
     /**
@@ -45,37 +35,22 @@ public class StudyConfigManager {
     public static StudyConfig load(StudentInfo student) {
         if (student == null) return null;
         File exact = fileOf(student);
-        if (!exact.exists()) {
-            // 学生改名后：扫目录用后缀兜底
-            File dir = new File(DIR);
-            File[] files = dir.exists() ? dir.listFiles() : null;
-            if (files != null) {
-                String suffix = "_" + student.getStudentId() + ".json";
-                for (File f : files) {
-                    if (f.getName().endsWith(suffix)) {
-                        return doLoad(f, student);
-                    }
-                }
-            }
-            return null;
+        if (exact.exists()) {
+            return doLoad(exact, student);
         }
-        return doLoad(exact, student);
+        // 学生改名后：扫目录用后缀兜底
+        File found = STORE.locate(student.getStudentId());
+        return found == null ? null : doLoad(found, student);
     }
 
     private static StudyConfig doLoad(File file, StudentInfo student) {
-        try {
-            String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            StudyConfig config = GsonUtil.parseObj(content, StudyConfig.class);
-            if (config == null) return null;
-            if (config.getTypeCountMap() == null) config.setTypeCountMap(new LinkedHashMap<>());
-            // 以最新学生信息覆盖 realName / studentId
-            config.setStudentId(student.getStudentId());
-            config.setRealName(student.getRealName());
-            return config;
-        } catch (Exception e) {
-            log.error("读取学案配置失败：{}", file.getPath(), e);
-            return null;
-        }
+        StudyConfig config = STORE.load(file, StudyConfig.class);
+        if (config == null) return null;
+        if (config.getTypeCountMap() == null) config.setTypeCountMap(new LinkedHashMap<>());
+        // 以最新学生信息覆盖 realName / studentId
+        config.setStudentId(student.getStudentId());
+        config.setRealName(student.getRealName());
+        return config;
     }
 
     /**
@@ -93,18 +68,7 @@ public class StudyConfigManager {
      */
     public static boolean save(StudyConfig config) {
         if (config == null) return false;
-        File file = new File(DIR + sanitize(config.getRealName()) + "_" + config.getStudentId() + ".json");
-        try {
-            File dir = file.getParentFile();
-            if (dir != null && !dir.exists() && !dir.mkdirs()) {
-                log.error("创建目录失败：{}", dir.getPath());
-                return false;
-            }
-            Files.writeString(file.toPath(), GsonUtil.toJsonStr(config, true), StandardCharsets.UTF_8);
-            return true;
-        } catch (Exception e) {
-            log.error("保存学案配置失败：{}", file.getPath(), e);
-            return false;
-        }
+        File file = STORE.fileFor(config.getRealName(), config.getStudentId());
+        return STORE.save(file, config);
     }
 }

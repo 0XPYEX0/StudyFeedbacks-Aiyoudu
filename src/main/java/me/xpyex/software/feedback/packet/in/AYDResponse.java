@@ -16,7 +16,9 @@ public class AYDResponse {
     private JsonElement data;
 
     public static AYDResponse of(String json) {
-        return GsonUtil.parseObj(json, AYDResponse.class);
+        if (json == null || json.isBlank()) return new AYDResponse();
+        AYDResponse response = GsonUtil.parseObj(json, AYDResponse.class);
+        return response == null ? new AYDResponse() : response;
     }
 
     public boolean isSuccess() {
@@ -28,6 +30,6 @@ public class AYDResponse {
     }
 
     public boolean dataIsJsonObject() {
-        return data.isJsonObject();
+        return data != null && data.isJsonObject();
     }
 }

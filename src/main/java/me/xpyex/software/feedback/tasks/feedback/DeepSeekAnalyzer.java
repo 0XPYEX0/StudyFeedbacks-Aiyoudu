@@ -5,19 +5,18 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.ui.MainWindow;
 import me.xpyex.software.feedback.util.GsonUtil;
 import me.xpyex.software.feedback.util.LogUtil;
+import me.xpyex.software.feedback.util.NetworkUtil;
 import me.xpyex.software.feedback.util.TimeUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -107,36 +106,31 @@ public class DeepSeekAnalyzer {
         log.info("正在加载配置文件...");
 
         // 读取 API 地址
-        File apiFile = new File(FOLDER, API_URL_FILE);
-        if (!apiFile.exists()) {
-            throw new IOException("API 配置文件不存在：" + API_URL_FILE);
-        }
-        apiUrl = Files.readString(apiFile.toPath(), StandardCharsets.UTF_8).trim();
+        apiUrl = readRequiredFile("API 配置", API_URL_FILE);
         log.info("API 地址：{}", apiUrl);
 
         // 读取 API 密钥
-        File keyFile = new File(FOLDER, API_KEY_FILE);
-        if (!keyFile.exists()) {
-            throw new IOException("API 密钥文件不存在：" + API_KEY_FILE);
-        }
-        apiKey = Files.readString(keyFile.toPath(), StandardCharsets.UTF_8).trim();
+        apiKey = readRequiredFile("API 密钥", API_KEY_FILE);
         log.info("API 密钥：{}...", apiKey.substring(0, Math.min(10, apiKey.length())));
 
         // 读取 Prompt 模板
-        File promptFile = new File(FOLDER, PROMPT_FILE);
-        if (!promptFile.exists()) {
-            throw new IOException("Prompt 模板文件不存在：" + PROMPT_FILE);
-        }
-        promptTemplate = Files.readString(promptFile.toPath(), StandardCharsets.UTF_8).trim();
+        promptTemplate = readRequiredFile("Prompt 模板", PROMPT_FILE);
         log.info("Prompt 模板长度：{} 字符", promptTemplate.length());
 
         //读取模型
-        File modelFile = new File(FOLDER, MODEL_FILE);
-        if (!modelFile.exists()) {
-            throw new IOException("模型文件不存在：" + MODEL_FILE);
-        }
-        model = Files.readString(modelFile.toPath(), StandardCharsets.UTF_8).trim();
+        model = readRequiredFile("模型", MODEL_FILE);
         log.info("模型：{}", model);
+    }
+
+    /**
+     * 读取 AI 目录下必需的配置文件内容；不存在时抛 IOException
+     */
+    private static String readRequiredFile(String label, String fileName) throws IOException {
+        File file = new File(FOLDER, fileName);
+        if (!file.exists()) {
+            throw new IOException(label + "文件不存在：" + fileName);
+        }
+        return Files.readString(file.toPath(), StandardCharsets.UTF_8).trim();
     }
 
     /**
@@ -193,23 +187,6 @@ public class DeepSeekAnalyzer {
     }
 
     /**
-     * 获取最新的文件
-     */
-    private static File getLatestFile(File[] files) {
-        if (files == null || files.length == 0) {
-            return null;
-        }
-
-        File latest = files[0];
-        for (File file : files) {
-            if (file.lastModified() > latest.lastModified()) {
-                latest = file;
-            }
-        }
-        return latest;
-    }
-
-    /**
      * 与 DeepSeek AI 对话分析
      */
     private static void analyzeWithDeepSeek(List<FileData> fileDataList) {
@@ -263,29 +240,14 @@ public class DeepSeekAnalyzer {
             log.info("正在发送请求到 DeepSeek API...");
 
             // 构建请求体 - prompt 作为 system，文件内容作为 user
-            String requestBody = """
-                {
-                    "model": "{$model}",
-                    "messages": [
-                        {
-                            "role": "system",
-                            "content": "{$prompt}"
-                        },
-                        {
-                            "role": "user",
-                            "content": "{$fileContent}"
-                        }
-                    ],
-                    "stream": false
-                }
-                """.replace("{$prompt}", prompt)
-                                     .replace("{$fileContent}", fileContent)
-                                     .replace("{$date}", TimeUtil.parseDate(new Date(), "yyyy-MM-dd"))
-                                     .replace("{$model}", model);
-            requestBody = toJsonStr(requestBody);
-
-            // 创建 HttpClient
-            HttpClient client = HttpClient.newHttpClient();
+            JsonObject requestJson = new JsonObject();
+            requestJson.addProperty("model", model);
+            JsonArray messages = new JsonArray();
+            messages.add(chatMessage("system", prompt));
+            messages.add(chatMessage("user", fileContent));
+            requestJson.add("messages", messages);
+            requestJson.addProperty("stream", false);
+            String requestBody = GsonUtil.toJsonStr(requestJson, false);
 
             // 构建 HTTP POST 请求
             HttpRequest request = HttpRequest.newBuilder()
@@ -296,7 +258,7 @@ public class DeepSeekAnalyzer {
                                       .build();
 
             // 发送请求
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = NetworkUtil.httpClient().send(request, HttpResponse.BodyHandlers.ofString());
 
             int statusCode = response.statusCode();
             String responseBody = response.body();
@@ -319,8 +281,11 @@ public class DeepSeekAnalyzer {
         return "";
     }
 
-    private static String toJsonStr(String prompt) {
-        return GsonUtil.toJsonStr(GsonUtil.parseJsonObj(prompt), false);
+    private static JsonObject chatMessage(String role, String content) {
+        JsonObject message = new JsonObject();
+        message.addProperty("role", role);
+        message.addProperty("content", content);
+        return message;
     }
 
     /**
@@ -360,8 +325,8 @@ public class DeepSeekAnalyzer {
 
             // 保存分析结果到同名但带.feedback 后缀的文件
             String baseName = originalFile.getName();
-            String analysisFileName = baseName.replace(".json", ".feedback.txt")
-                                          .replace(".txt", ".feedback.txt");
+            int dot = baseName.lastIndexOf('.');
+            String analysisFileName = (dot > 0 ? baseName.substring(0, dot) : baseName) + ".feedback.txt";
 
             String originalData = Files.readString(originalFile.toPath(), StandardCharsets.UTF_8);
 

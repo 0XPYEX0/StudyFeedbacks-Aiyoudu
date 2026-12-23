@@ -1,11 +1,8 @@
 package me.xpyex.software.feedback.schedule;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,6 +14,7 @@ import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.packet.in.StudentSignIn;
 import me.xpyex.software.feedback.util.AiyouduUtil;
 import me.xpyex.software.feedback.util.GsonUtil;
+import me.xpyex.software.feedback.util.StudentFileStore;
 import me.xpyex.software.feedback.util.TimeUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,67 +30,38 @@ public class ScheduleManager {
      * 课时配置根目录
      */
     public static final String DIR = "data/schedule/";
-    public static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE;
+    public static final DateTimeFormatter ISO = TimeUtil.ISO;
     private static final Logger log = LoggerFactory.getLogger(ScheduleManager.class.getSimpleName());
+    private static final StudentFileStore STORE = StudentFileStore.of(DIR, "");
     @Getter
     private static final Map<String, Integer> studentCount = new ConcurrentHashMap<>();  // 学生ID+日期, 剩余课时      避免一直远程get
 
 
     // ==================== 文件读写（{真实姓名}_{studentId}.json） ====================
 
-    private static String sanitize(String name) {
-        if (name == null) return "";
-        return name.replaceAll("[/\\\\:*?\"<>|]", "_").trim();
-    }
-
-    private static File fileFor(String realName, int studentId) {
-        String name = sanitize(realName);
-        return new File(DIR + (name.isEmpty() ? "" : name + "_") + studentId + ".json");
-    }
-
-    /**
-     * 在目录中定位某学生的课时配置文件（按 "_studentId.json" 后缀）；不存在返回 null
-     */
-    private static File locate(int studentId) {
-        File dir = new File(DIR);
-        File[] files = dir.exists() ? dir.listFiles() : null;
-        if (files == null) return null;
-        String suffix = "_" + studentId + ".json";
-        for (File f : files) {
-            if (f.getName().endsWith(suffix)) return f;
-        }
-        return null;
-    }
-
     public static boolean exists(int studentId) {
-        return locate(studentId) != null;
+        return STORE.exists(studentId);
     }
 
     /**
      * 读取课时配置；文件不存在或解析失败返回 null
      */
     public static StudentSchedule load(int studentId) {
-        File file = locate(studentId);
+        File file = STORE.locate(studentId);
         if (file == null) return null;
-        try {
-            String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            StudentSchedule schedule = GsonUtil.parseObj(content, StudentSchedule.class);
-            if (schedule == null) return null;
-            schedule.setStudentId(studentId);
-            // 若文件内没存姓名，从文件名前缀推断（张三_442428.json -> 张三）
-            if (schedule.getRealName() == null || schedule.getRealName().isBlank()) {
-                String name = file.getName();
-                int idx = name.lastIndexOf('_');
-                if (idx > 0) {
-                    schedule.setRealName(name.substring(0, idx));
-                }
+        StudentSchedule schedule = STORE.load(file, StudentSchedule.class);
+        if (schedule == null) return null;
+        schedule.setStudentId(studentId);
+        // 若文件内没存姓名，从文件名前缀推断（张三_442428.json -> 张三）
+        if (schedule.getRealName() == null || schedule.getRealName().isBlank()) {
+            String name = file.getName();
+            int idx = name.lastIndexOf('_');
+            if (idx > 0) {
+                schedule.setRealName(name.substring(0, idx));
             }
-            if (schedule.getTotalLessons() < 0) schedule.setTotalLessons(0);
-            return schedule;
-        } catch (Exception e) {
-            log.error("读取课时配置失败：{}", file.getPath(), e);
-            return null;
         }
+        if (schedule.getTotalLessons() < 0) schedule.setTotalLessons(0);
+        return schedule;
     }
 
     /**
@@ -101,19 +70,7 @@ public class ScheduleManager {
     public static boolean save(StudentSchedule schedule) {
         if (schedule == null) return false;
         if (schedule.getTotalLessons() < 0) schedule.setTotalLessons(0);
-        File file = fileFor(schedule.getRealName(), schedule.getStudentId());
-        try {
-            File dir = file.getParentFile();
-            if (dir != null && !dir.exists() && !dir.mkdirs()) {
-                log.error("创建目录失败：{}", dir.getPath());
-                return false;
-            }
-            Files.writeString(file.toPath(), GsonUtil.toJsonStr(schedule, true), StandardCharsets.UTF_8);
-            return true;
-        } catch (Exception e) {
-            log.error("保存课时配置失败：{}", file.getPath(), e);
-            return false;
-        }
+        return STORE.save(STORE.fileFor(schedule.getRealName(), schedule.getStudentId()), schedule);
     }
 
     // ==================== 日期辅助 ====================
@@ -123,12 +80,7 @@ public class ScheduleManager {
     }
 
     public static LocalDate parseIso(String text) {
-        if (text == null || text.isBlank()) return null;
-        try {
-            return LocalDate.parse(text.trim(), ISO);
-        } catch (DateTimeParseException e) {
-            return null;
-        }
+        return TimeUtil.parseIso(text);
     }
 
     // ==================== 剩余课次（数据来源待接入） ====================

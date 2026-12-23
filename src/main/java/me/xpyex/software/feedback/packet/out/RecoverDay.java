@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import me.xpyex.software.feedback.packet.both.AYDPacket;
+import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.util.AiyouduUtil;
 
 @Data
@@ -14,4 +15,9 @@ public class RecoverDay extends AYDPacket {
     public static final String url = AiyouduUtil.apiUrl + "platform/change/studentRecoverDay";
     private int studentId;
     private int day;  // 回收卡片天数
+
+    @Override
+    public AYDResponse sendToUrl() {
+        return postTo(url);
+    }
 }

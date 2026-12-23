@@ -3,13 +3,9 @@ package me.xpyex.software.feedback.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -27,7 +23,10 @@ import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.schedule.ScheduleManager;
 import me.xpyex.software.feedback.tasks.feedback.DeepSeekAnalyzer;
 import me.xpyex.software.feedback.tasks.feedback.StudentInfoCollector;
+import me.xpyex.software.feedback.ui.basic.UiTheme;
+import me.xpyex.software.feedback.ui.basic.UiUtil;
 import me.xpyex.software.feedback.util.TaskExecutor;
+import me.xpyex.software.feedback.util.TimeUtil;
 
 /**
  * 反馈相关弹窗（单名学生）。
@@ -36,8 +35,6 @@ import me.xpyex.software.feedback.util.TaskExecutor;
  * 「采集档案(AI素材)」「生成AI反馈」。后续可按需扩展。
  */
 public class StudentActionDialog extends JDialog {
-    private static final DateTimeFormatter FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
-
     private final StudentInfo student;
     /**
      * 父 JFrame，用于继续打开其它弹窗
@@ -62,7 +59,7 @@ public class StudentActionDialog extends JDialog {
         main.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         JLabel hint = new JLabel("<html>反馈细化功能待扩展（已预留位置）。<br>目前支持对当前学生执行以下动作：</html>");
-        hint.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        hint.setFont(UiTheme.plain(13));
         main.add(hint, BorderLayout.NORTH);
 
         JPanel center = new JPanel(new GridBagLayout());
@@ -104,7 +101,7 @@ public class StudentActionDialog extends JDialog {
      */
     private void generateFeedback() {
         JTextArea area = new JTextArea(6, 46);
-        area.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        area.setFont(UiTheme.plain(13));
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         JScrollPane scroll = new JScrollPane(area);
@@ -130,12 +127,11 @@ public class StudentActionDialog extends JDialog {
      */
     private void collectOne() {
         List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(student.getStudentId(), 1);
-        JTextField startField = new JTextField(
-            (recent != null && !recent.isEmpty() ?
-                 ScheduleManager.parseIso(recent.get(0).getDate()).plusDays(1) :
-                 LocalDate.now().minusWeeks(1).with(DayOfWeek.MONDAY))
-                .format(FORMAT), 10);
-        JTextField endField = new JTextField(LocalDate.now().minusWeeks(1).with(DayOfWeek.SUNDAY).format(FORMAT), 10);
+        String defaultStart = (recent != null && !recent.isEmpty())
+                                  ? ScheduleManager.parseIso(recent.get(0).getDate()).plusDays(1).format(TimeUtil.ISO)
+                                  : TimeUtil.lastWeekStartIso();
+        JTextField startField = new JTextField(defaultStart, 10);
+        JTextField endField = new JTextField(TimeUtil.lastWeekEndIso(), 10);
 
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 5));
         panel.add(new JLabel("开始日期："));
@@ -150,11 +146,8 @@ public class StudentActionDialog extends JDialog {
 
         String start = startField.getText().trim();
         String end = endField.getText().trim();
-        try {
-            LocalDate.parse(start, FORMAT);
-            LocalDate.parse(end, FORMAT);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "日期格式错误！请使用 yyyy-MM-dd", "错误", JOptionPane.ERROR_MESSAGE);
+        if (TimeUtil.parseIso(start) == null || TimeUtil.parseIso(end) == null) {
+            UiUtil.error(this, "日期格式错误！请使用 yyyy-MM-dd");
             return;
         }
 

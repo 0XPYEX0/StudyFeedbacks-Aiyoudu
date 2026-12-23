@@ -3,6 +3,7 @@ package me.xpyex.software.feedback.tasks.basis;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +34,13 @@ public class StudentReader {
      */
     private static final Map<Integer, StudentInfo> studentMap = new ConcurrentHashMap<>();
     private static final Map<String, Integer> groupIdByName = new ConcurrentHashMap<>();
+
+    /**
+     * 学生展示顺序：先按年级，再按姓名（空姓名排最后）
+     */
+    public static final Comparator<StudentInfo> DISPLAY_ORDER =
+        Comparator.comparingInt(StudentInfo::getGrade)
+            .thenComparing(StudentInfo::getRealName, Comparator.nullsLast(String::compareTo));
 
     /**
      * 启动学生读取流程
@@ -138,7 +146,7 @@ public class StudentReader {
 
     public static List<StudentInfo> getAllStudentsFromAPI() {
         ArrayList<StudentInfo> list = new ArrayList<>();
-        AYDResponse obj = SearchStudents.url.postUrlWithToken(SearchStudents.of().setSize(100)).toResponse();
+        AYDResponse obj = SearchStudents.of().setSize(100).sendToUrl();
         if (obj.isSuccess() && obj.dataIsJsonObject()) {
             JsonArray students = obj.getDataAsJsonObject().getAsJsonArray("records");
             for (JsonElement student : students) {

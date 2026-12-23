@@ -1,8 +1,5 @@
 package me.xpyex.software.feedback;
 
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 import me.xpyex.software.feedback.tasks.basis.ApiTester;
 import me.xpyex.software.feedback.tasks.basis.StudentReader;
@@ -63,8 +60,8 @@ public class Main {
 
                 if (startDate.isEmpty()) {
                     // 使用默认的上周日期
-                    String lastWeekStart = LocalDate.now().minusWeeks(1).with(DayOfWeek.MONDAY).format(DateTimeFormatter.ofPattern(TimeUtil.dateFormat));
-                    String lastWeekEnd = LocalDate.now().minusWeeks(1).with(DayOfWeek.SUNDAY).format(DateTimeFormatter.ofPattern(TimeUtil.dateFormat));
+                    String lastWeekStart = TimeUtil.lastWeekStartIso();
+                    String lastWeekEnd = TimeUtil.lastWeekEndIso();
                     String[] lastWeekRange = new String[]{lastWeekStart, lastWeekEnd};
                     StudentInfoCollector.setStart(lastWeekRange[0]);
                     StudentInfoCollector.setEnd(lastWeekRange[1]);

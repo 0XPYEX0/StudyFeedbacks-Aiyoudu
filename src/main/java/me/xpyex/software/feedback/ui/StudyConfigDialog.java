@@ -3,7 +3,6 @@ package me.xpyex.software.feedback.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -17,12 +16,13 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import me.xpyex.software.feedback.data.StudyConfig;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.packet.util.PrintingStudyType;
 import me.xpyex.software.feedback.study.StudyConfigManager;
+import me.xpyex.software.feedback.ui.basic.UiTheme;
+import me.xpyex.software.feedback.ui.basic.UiUtil;
+import me.xpyex.software.feedback.util.LogUtil;
 
 /**
  * 学案设置弹窗：为单个学生配置每种题型的打印篇数（实时自动保存，无需提交按钮）。
@@ -60,7 +60,7 @@ public class StudyConfigDialog extends JDialog {
         main.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         JLabel hint = new JLabel("配置各题型打印篇数（正整数），修改后自动保存");
-        hint.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        hint.setFont(UiTheme.plain(13));
         main.add(hint, BorderLayout.NORTH);
 
         // 各题型计数行
@@ -75,13 +75,13 @@ public class StudyConfigDialog extends JDialog {
             gbc.gridy = row;
             gbc.weightx = 1.0;
             JLabel typeLabel = new JLabel(type.getName());
-            typeLabel.setFont(new Font("微软雅黑", Font.PLAIN, 14));
+            typeLabel.setFont(UiTheme.plain(14));
             form.add(typeLabel, gbc);
 
             gbc.gridx = 1;
             gbc.weightx = 0;
             JTextField field = new JTextField(6);
-            field.setFont(new Font("微软雅黑", Font.PLAIN, 14));
+            field.setFont(UiTheme.plain(14));
             field.setHorizontalAlignment(JTextField.CENTER);
             field.setPreferredSize(new Dimension(90, 28));
             int existing = config.getTypeCountMap().getOrDefault(type.getName(), 0);
@@ -89,22 +89,7 @@ public class StudyConfigDialog extends JDialog {
             countFields.put(type, field);
             form.add(field, gbc);
 
-            field.getDocument().addDocumentListener(new DocumentListener() {
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    saveType(type, field);
-                }
-
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    saveType(type, field);
-                }
-
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    saveType(type, field);
-                }
-            });
+            UiUtil.onDocumentChange(field.getDocument(), () -> saveType(type, field));
             row++;
         }
 
@@ -114,7 +99,7 @@ public class StudyConfigDialog extends JDialog {
         gbc.gridwidth = 2;
         gbc.weightx = 1.0;
         JCheckBox refundBox = new JCheckBox("打印完成后回收月卡（退费）；不勾选则给学生保留该月卡", config.isRefundMonth());
-        refundBox.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        refundBox.setFont(UiTheme.plain(13));
         form.add(refundBox, gbc);
         refundBox.addActionListener(e -> {
             config.setRefundMonth(refundBox.isSelected());
@@ -147,12 +132,12 @@ public class StudyConfigDialog extends JDialog {
         try {
             value = Integer.parseInt(text);
         } catch (NumberFormatException e) {
-            System.out.println("学案设置：题型 " + type.getName() + " 输入非法（非数字），已重置为 0");
+            LogUtil.logNecessary("学案设置：题型 {} 输入非法（非数字），已重置为 0", type.getName());
             resetField(type, field);
             return;
         }
         if (value < 0) {
-            System.out.println("学案设置：题型 " + type.getName() + " 不能为负数，已重置为 0");
+            LogUtil.logNecessary("学案设置：题型 {} 不能为负数，已重置为 0", type.getName());
             resetField(type, field);
             return;
         }

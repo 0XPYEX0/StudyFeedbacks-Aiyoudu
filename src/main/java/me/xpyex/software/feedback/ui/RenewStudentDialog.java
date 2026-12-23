@@ -1,21 +1,17 @@
 package me.xpyex.software.feedback.ui;
 
 import com.google.gson.JsonObject;
-import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.swing.JButton;
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
+import me.xpyex.software.feedback.ui.basic.BaseStudentSelectionDialog;
+import me.xpyex.software.feedback.ui.basic.UiTheme;
+import me.xpyex.software.feedback.ui.basic.UiUtil;
 import me.xpyex.software.feedback.util.ConfigManager;
 
 /**
@@ -65,26 +61,10 @@ public class RenewStudentDialog extends BaseStudentSelectionDialog {
 
     @Override
     protected String formatStudentInfo(StudentInfo student) {
-        String cardType;
-        if (student.getCardType() == StudentInfo.CardType.IN_TRIAL.getCardType()) {
-            cardType = "体验卡";
-        } else if (student.getCardType() == StudentInfo.CardType.IN_MONTHS.getCardType()) {
-            cardType = "月卡";
-        } else if (student.getCardType() == StudentInfo.CardType.IN_DAYS.getCardType()) {
-            cardType = "日卡";
-        } else {
-            cardType = "未知";
-        }
+        String cardType = StudentInfo.CardType.displayNameOf(student.getCardType());
         int expireDay = student.getExpireDay();
         return String.format("%-10s [%s] [%s] %s 剩余%d天",
             student.getRealName(), student.getGradeValue(), student.getGroup(), cardType, expireDay);
-    }
-
-    @Override
-    protected void customizeScrollPane(JScrollPane scrollPane) {
-        // 设置滚动速度
-        scrollPane.getVerticalScrollBar().setUnitIncrement(25);
-        scrollPane.getVerticalScrollBar().setBlockIncrement(120);
     }
 
     @Override
@@ -98,76 +78,29 @@ public class RenewStudentDialog extends BaseStudentSelectionDialog {
         int defaultDays = renewConfig.getOrDefault(student.getRealName(), 1);
 
         JTextField dayField = new JTextField(String.valueOf(defaultDays), 5);
-        dayField.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        dayField.setFont(UiTheme.plain(12));
         dayField.setHorizontalAlignment(JTextField.CENTER);
         dayFields.put(student.getStudentId(), dayField);
 
         // 实时更新内存配置
-        dayField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                saveDayConfig(student.getRealName(), dayField);
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                saveDayConfig(student.getRealName(), dayField);
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                saveDayConfig(student.getRealName(), dayField);
-            }
-        });
+        UiUtil.onDocumentChange(dayField.getDocument(), () -> saveDayConfig(student.getRealName(), dayField));
 
         studentPanel.add(dayField, gbc);
     }
 
     @Override
-    protected JPanel createButtonPanel() {
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-
-        JButton btnSelectAll = new JButton("全选");
-        JButton btnDeselectAll = new JButton("取消全选");
-        JButton btnOK = new JButton("确定");
-        JButton btnCancel = new JButton("取消");
-
-        btnSelectAll.addActionListener(ev -> studentCheckBoxes.forEach(cb -> cb.setSelected(true)));
-        btnDeselectAll.addActionListener(ev -> studentCheckBoxes.forEach(cb -> cb.setSelected(false)));
-
-        btnOK.addActionListener(ev -> {
-            List<StudentInfo> selectedStudents = getSelectedStudents();
-            if (selectedStudents.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "请至少选择一个学生！", "提示", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
-            // 保存配置到文件
-            JsonObject obj = new JsonObject();
-            for (Map.Entry<String, Integer> entry : renewConfig.entrySet()) {
-                obj.addProperty(entry.getKey(), entry.getValue());
-            }
-            ConfigManager.saveConfig("renew", obj);
-
-            dispose();
-            if (callback != null) {
-                callback.onSelected(selectedStudents);
-            }
-        });
-
-        btnCancel.addActionListener(ev -> dispose());
-
-        buttonPanel.add(btnSelectAll);
-        buttonPanel.add(btnDeselectAll);
-        buttonPanel.add(btnOK);
-        buttonPanel.add(btnCancel);
-
-        return buttonPanel;
-    }
-
-    @Override
     protected void onOK(List<StudentInfo> selectedStudents) {
-        // 由 createButtonPanel 中的自定义逻辑处理
+        // 保存配置到文件
+        JsonObject obj = new JsonObject();
+        for (Map.Entry<String, Integer> entry : renewConfig.entrySet()) {
+            obj.addProperty(entry.getKey(), entry.getValue());
+        }
+        ConfigManager.saveConfig("renew", obj);
+
+        dispose();
+        if (callback != null) {
+            callback.onSelected(selectedStudents);
+        }
     }
 
     private void saveDayConfig(String studentName, JTextField field) {
@@ -177,7 +110,7 @@ public class RenewStudentDialog extends BaseStudentSelectionDialog {
 
             int days = Integer.parseInt(text);
             if (days < 0) {
-                JOptionPane.showMessageDialog(this, "天数不能为负数！", "错误", JOptionPane.ERROR_MESSAGE);
+                UiUtil.error(this, "天数不能为负数！");
                 field.setText("0");
                 return;
             }
@@ -186,7 +119,7 @@ public class RenewStudentDialog extends BaseStudentSelectionDialog {
             renewConfig.put(studentName, days);
 
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "请输入有效的数字！", "错误", JOptionPane.ERROR_MESSAGE);
+            UiUtil.error(this, "请输入有效的数字！");
             field.setText("0");
         }
     }

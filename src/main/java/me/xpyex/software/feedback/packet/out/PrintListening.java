@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import me.xpyex.software.feedback.packet.both.AYDPacket;
+import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.util.AiyouduUtil;
 
 @Data
@@ -15,4 +16,9 @@ public class PrintListening extends AYDPacket {
     private String studentId;  // 它后台这里又用了String
     private int shortNum = 6;
     private int longNum = 8;
+
+    @Override
+    public AYDResponse sendToUrl() {
+        return postTo(queryListeningUrl);
+    }
 }

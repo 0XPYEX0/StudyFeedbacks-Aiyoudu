@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.JFrame;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
+import me.xpyex.software.feedback.ui.basic.BaseStudentSelectionDialog;
 
 /**
  * 通用学生选择对话框 - 用于选择要处理的学生列表（不包含额外配置项）

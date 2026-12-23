@@ -3,12 +3,10 @@ package me.xpyex.software.feedback.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -19,7 +17,9 @@ import javax.swing.JTextField;
 import me.xpyex.software.feedback.data.StudentSchedule;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.schedule.ScheduleManager;
+import me.xpyex.software.feedback.ui.basic.UiTheme;
 import me.xpyex.software.feedback.util.LogUtil;
+import me.xpyex.software.feedback.util.TimeUtil;
 
 /**
  * 课时安排弹窗（单名学生）：只维护「当前计费开始日期 + 总次数」，改动即保存。
@@ -68,7 +68,7 @@ public class ScheduleDialog extends JDialog {
         main.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
 
         JLabel hint = new JLabel("填写该学生的计费开始日期与总次数");
-        hint.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        hint.setFont(UiTheme.plain(13));
         main.add(hint, BorderLayout.NORTH);
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -126,11 +126,12 @@ public class ScheduleDialog extends JDialog {
         // 开始日期
         String raw = startField.getText().trim();
         if (!raw.isEmpty()) {
-            try {
-                schedule.setStartDate(ScheduleManager.toIso(LocalDate.parse(raw, ScheduleManager.ISO)));
-            } catch (DateTimeParseException e) {
+            LocalDate parsed = TimeUtil.parseIso(raw);
+            if (parsed == null) {
                 LogUtil.logNecessary("课时安排：开始日期格式非法（应为 yyyy-MM-dd），已保留上次有效值");
                 startField.setText(schedule.getStartDate() == null ? "" : schedule.getStartDate());
+            } else {
+                schedule.setStartDate(ScheduleManager.toIso(parsed));
             }
         } else {
             schedule.setStartDate(null);

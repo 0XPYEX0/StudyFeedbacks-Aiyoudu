@@ -3,7 +3,6 @@ package me.xpyex.software.feedback.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -13,6 +12,7 @@ import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
+import me.xpyex.software.feedback.ui.basic.UiTheme;
 
 /**
  * 偏好设置弹窗（全局）：设定生成 AI 反馈时合并的"最近几条历史反馈"条数。
@@ -40,7 +40,7 @@ public class SettingsDialog extends JDialog {
 
         JLabel hint = new JLabel("<html>生成 AI 反馈时，把该生最近 N 条已保存的历史反馈一并合并给 AI，<br>"
                                      + "以便保持风格一致、避免重复。设为 0 表示不附带历史反馈。</html>");
-        hint.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        hint.setFont(UiTheme.plain(13));
         main.add(hint, BorderLayout.NORTH);
 
         JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));

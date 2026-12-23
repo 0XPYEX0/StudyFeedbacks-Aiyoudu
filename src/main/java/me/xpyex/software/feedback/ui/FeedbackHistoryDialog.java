@@ -3,10 +3,8 @@ package me.xpyex.software.feedback.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -22,7 +20,10 @@ import javax.swing.JTextField;
 import me.xpyex.software.feedback.data.StudentFeedbackHistory;
 import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
-import me.xpyex.software.feedback.schedule.ScheduleManager;
+import me.xpyex.software.feedback.ui.basic.UiTheme;
+import me.xpyex.software.feedback.ui.basic.UiUtil;
+import me.xpyex.software.feedback.util.LogUtil;
+import me.xpyex.software.feedback.util.TimeUtil;
 
 /**
  * 填入历史反馈弹窗：把曾经真正交给该学生的反馈文本粘贴进来，仅保存。
@@ -31,7 +32,7 @@ import me.xpyex.software.feedback.schedule.ScheduleManager;
 public class FeedbackHistoryDialog extends JDialog {
     private final StudentInfo student;
     private final JPanel recordsPanel = new JPanel();
-    private final JTextField dateField = new JTextField(ScheduleManager.toIso(LocalDate.now()), 10);
+    private final JTextField dateField = new JTextField(LocalDate.now().format(TimeUtil.ISO), 10);
     private final JTextArea textArea = new JTextArea(4, 40);
 
     private FeedbackHistoryDialog(JFrame parent, StudentInfo student) {
@@ -52,7 +53,7 @@ public class FeedbackHistoryDialog extends JDialog {
 
         JLabel hint = new JLabel("<html>将每次真正交给该学生的历史反馈粘贴到下方并「追加保存」。"
                                      + "<br>生成 AI 反馈时，程序会取最近若干条（可在主界面「偏好设置」调整条数）一并合并给 AI 参考。</html>");
-        hint.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        hint.setFont(UiTheme.plain(12));
         main.add(hint, BorderLayout.NORTH);
 
         main.add(buildHistoryList(), BorderLayout.CENTER);
@@ -67,7 +68,7 @@ public class FeedbackHistoryDialog extends JDialog {
     private JPanel buildHistoryList() {
         JPanel wrap = new JPanel(new BorderLayout());
         JLabel title = new JLabel("已保存的历史反馈（按日期从旧到新）");
-        title.setFont(new Font("微软雅黑", Font.BOLD, 13));
+        title.setFont(UiTheme.bold(13));
         wrap.add(title, BorderLayout.NORTH);
 
         recordsPanel.setLayout(new BoxLayout(recordsPanel, BoxLayout.Y_AXIS));
@@ -101,20 +102,20 @@ public class FeedbackHistoryDialog extends JDialog {
 
         JLabel date = new JLabel(record.getDate() == null ? "" : record.getDate());
         date.setPreferredSize(new Dimension(100, 26));
-        date.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        date.setFont(UiTheme.plain(12));
         row.add(date, BorderLayout.WEST);
 
         String text = record.getText() == null ? "" : record.getText();
         String preview = text.replaceAll("\\s+", " ");
         if (preview.length() > 60) preview = preview.substring(0, 60) + "…";
         JLabel previewLabel = new JLabel(preview);
-        previewLabel.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        previewLabel.setFont(UiTheme.plain(12));
         row.add(previewLabel, BorderLayout.CENTER);
 
         JButton view = new JButton("查看全文");
         JButton del = new JButton("删除");
-        view.setFont(new Font("微软雅黑", Font.PLAIN, 11));
-        del.setFont(new Font("微软雅黑", Font.PLAIN, 11));
+        view.setFont(UiTheme.plain(11));
+        del.setFont(UiTheme.plain(11));
         JPanel ops = new JPanel(new GridLayout(1, 2, 4, 0));
         ops.add(view);
         ops.add(del);
@@ -139,7 +140,7 @@ public class FeedbackHistoryDialog extends JDialog {
         if (index < 0) return;
         boolean ok = FeedbackHistoryManager.deleteAt(student, index);
         if (ok) {
-            System.out.println("已删除一条历史反馈");
+            LogUtil.logNecessary("已删除一条历史反馈");
         }
         refreshRecords();
     }
@@ -153,12 +154,12 @@ public class FeedbackHistoryDialog extends JDialog {
 
         JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
         line.add(new JLabel("日期："));
-        dateField.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        dateField.setFont(UiTheme.plain(12));
         dateField.setToolTipText("yyyy-MM-dd");
         line.add(dateField);
         form.add(line, BorderLayout.NORTH);
 
-        textArea.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        textArea.setFont(UiTheme.plain(13));
         textArea.setLineWrap(true);
         textArea.setWrapStyleWord(true);
         JScrollPane areaScroll = new JScrollPane(textArea);
@@ -175,25 +176,23 @@ public class FeedbackHistoryDialog extends JDialog {
 
     private void appendRecord() {
         String date = dateField.getText().trim();
-        try {
-            LocalDate.parse(date, ScheduleManager.ISO);
-        } catch (DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this, "日期格式错误！请使用 yyyy-MM-dd", "错误", JOptionPane.ERROR_MESSAGE);
+        if (TimeUtil.parseIso(date) == null) {
+            UiUtil.error(this, "日期格式错误！请使用 yyyy-MM-dd");
             return;
         }
         String text = textArea.getText().trim();
         if (text.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "反馈文本不能为空！", "提示", JOptionPane.WARNING_MESSAGE);
+            UiUtil.warn(this, "反馈文本不能为空！");
             return;
         }
         boolean ok = FeedbackHistoryManager.append(student, date, text);
         if (ok) {
-            System.out.println("√ 已保存历史反馈：" + student.getRealName() + " [" + date + "]");
+            LogUtil.logNecessary("√ 已保存历史反馈：{} [{}]", student.getRealName(), date);
             textArea.setText("");
             refreshRecords();
         } else {
-            System.out.println("✗ 保存历史反馈失败，请查看控制台");
-            JOptionPane.showMessageDialog(this, "保存失败，请查看控制台", "错误", JOptionPane.ERROR_MESSAGE);
+            LogUtil.logNecessary("✗ 保存历史反馈失败，请查看控制台");
+            UiUtil.error(this, "保存失败，请查看控制台");
         }
     }
 }

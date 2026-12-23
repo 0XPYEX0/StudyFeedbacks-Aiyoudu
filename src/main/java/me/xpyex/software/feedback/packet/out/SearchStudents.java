@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import me.xpyex.software.feedback.packet.both.AYDPacket;
+import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.util.AiyouduUtil;
 
 // 用“学生列表”的翻页数据实现搜索
@@ -18,6 +19,11 @@ public class SearchStudents extends AYDPacket {
     private int current = 1;  // 当前页数
     private int size;  // 单页显示几个学生
     private SearchCondition t = SearchCondition.of();  // 默认搜索条件，在JSON里面叫做t
+
+    @Override
+    public AYDResponse sendToUrl() {
+        return postTo(url);
+    }
 
     @Data
     @Accessors(chain = true)

@@ -2,15 +2,13 @@ package me.xpyex.software.feedback.feedback;
 
 import com.google.gson.JsonObject;
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import me.xpyex.software.feedback.data.StudentFeedbackHistory;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.util.ConfigManager;
-import me.xpyex.software.feedback.util.GsonUtil;
+import me.xpyex.software.feedback.util.StudentFileStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,6 +36,7 @@ public class FeedbackHistoryManager {
      */
     public static final int DEFAULT_COUNT = 3;
     private static final Logger log = LoggerFactory.getLogger(FeedbackHistoryManager.class.getSimpleName());
+    private static final StudentFileStore STORE = StudentFileStore.of(DIR, "");
 
     private FeedbackHistoryManager() {
     }
@@ -49,14 +48,8 @@ public class FeedbackHistoryManager {
     }
 
     private static File fileFor(String realName, int studentId) {
-        String name = sanitize(realName);
         // 姓名未知时也以 _id.json 命名，便于按后缀兜底扫描
-        return new File(DIR + (name.isEmpty() ? "" : name + "_") + studentId + ".json");
-    }
-
-    private static String sanitize(String name) {
-        if (name == null) return "";
-        return name.replaceAll("[/\\\\:*?\"<>|]", "_").trim();
+        return STORE.fileFor(realName, studentId);
     }
 
     /**
@@ -71,17 +64,8 @@ public class FeedbackHistoryManager {
      * 按学生 ID 读取（精确文件名 → 目录后缀兜底）；无文件返回 null
      */
     public static StudentFeedbackHistory loadByStudentId(int studentId) {
-        File dir = new File(DIR);
-        File[] files = dir.exists() ? dir.listFiles() : null;
-        if (files != null) {
-            String suffix = "_" + studentId + ".json";
-            for (File f : files) {
-                if (f.getName().endsWith(suffix)) {
-                    return doLoad(f, studentId);
-                }
-            }
-        }
-        return null;
+        File file = STORE.locate(studentId);
+        return file == null ? null : doLoad(file, studentId);
     }
 
     /**
@@ -97,18 +81,12 @@ public class FeedbackHistoryManager {
     }
 
     private static StudentFeedbackHistory doLoad(File file, int studentId) {
-        try {
-            String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            StudentFeedbackHistory history = GsonUtil.parseObj(content, StudentFeedbackHistory.class);
-            if (history == null) return null;
-            history.setStudentId(studentId);
-            if (history.getRecords() == null) history.setRecords(new ArrayList<>());
-            history.getRecords().sort(Comparator.comparing(r -> r.getDate() == null ? "" : r.getDate()));
-            return history;
-        } catch (Exception e) {
-            log.error("读取历史反馈失败：{}", file.getPath(), e);
-            return null;
-        }
+        StudentFeedbackHistory history = STORE.load(file, StudentFeedbackHistory.class);
+        if (history == null) return null;
+        history.setStudentId(studentId);
+        if (history.getRecords() == null) history.setRecords(new ArrayList<>());
+        history.getRecords().sort(Comparator.comparing(r -> r.getDate() == null ? "" : r.getDate()));
+        return history;
     }
 
     /**
@@ -117,18 +95,7 @@ public class FeedbackHistoryManager {
     public static boolean save(StudentFeedbackHistory history) {
         if (history == null) return false;
         File file = fileFor(history.getRealName(), history.getStudentId());
-        try {
-            File dir = file.getParentFile();
-            if (dir != null && !dir.exists() && !dir.mkdirs()) {
-                log.error("创建目录失败：{}", dir.getPath());
-                return false;
-            }
-            Files.writeString(file.toPath(), GsonUtil.toJsonStr(history, true), StandardCharsets.UTF_8);
-            return true;
-        } catch (Exception e) {
-            log.error("保存历史反馈失败：{}", file.getPath(), e);
-            return false;
-        }
+        return STORE.save(file, history);
     }
 
     // ==================== 业务操作 ====================
@@ -209,6 +176,6 @@ public class FeedbackHistoryManager {
         JsonObject cfg = new JsonObject();
         cfg.addProperty(GLOBAL_KEY, Math.max(0, n));
         ConfigManager.saveConfig(GLOBAL_CONFIG, cfg);
-        System.out.println("已保存全局设置：合并最近 " + Math.max(0, n) + " 条历史反馈");
+        log.info("已保存全局设置：合并最近 {} 条历史反馈", Math.max(0, n));
     }
 }

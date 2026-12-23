@@ -1,14 +1,12 @@
-package me.xpyex.software.feedback.ui;
+package me.xpyex.software.feedback.ui.basic;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,13 +16,10 @@ import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.tasks.basis.StudentReader;
 
@@ -61,12 +56,12 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
         JPanel topPanel = new JPanel(new BorderLayout(5, 5));
 
         JLabel hintLabel = new JLabel(getHintText());
-        hintLabel.setFont(new Font("微软雅黑", Font.BOLD, 13));
+        hintLabel.setFont(UiTheme.bold(13));
         topPanel.add(hintLabel, BorderLayout.WEST);
 
         // 搜索框
         searchField = new JTextField(15);
-        searchField.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        searchField.setFont(UiTheme.plain(12));
         searchField.setToolTipText("输入学生姓名进行搜索");
         topPanel.add(searchField, BorderLayout.EAST);
 
@@ -85,16 +80,13 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
         gbc.insets = new Insets(3, 5, 3, 5);
 
         studentCheckBoxes.clear();
-        Map<Integer, StudentInfo> allStudents = StudentReader.copyStudents();
 
         // 按年级排序，再按姓名排序
-        List<Map.Entry<Integer, StudentInfo>> sortedEntries = new ArrayList<>(allStudents.entrySet());
-        sortedEntries.sort(Comparator.comparingInt((Map.Entry<Integer, StudentInfo> e) -> e.getValue().getGrade())
-                               .thenComparing(e -> e.getValue().getRealName()));
+        List<StudentInfo> sortedStudents = new ArrayList<>(StudentReader.copyStudents().values());
+        sortedStudents.sort(StudentReader.DISPLAY_ORDER);
 
         int row = 0;
-        for (Map.Entry<Integer, StudentInfo> entry : sortedEntries) {
-            StudentInfo student = entry.getValue();
+        for (StudentInfo student : sortedStudents) {
             int studentId = student.getStudentId();
 
             // 第0列：勾选框
@@ -113,15 +105,14 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
             gbc.weightx = 1.0;
             gbc.fill = GridBagConstraints.HORIZONTAL;
             String studentInfo = formatStudentInfo(student);
-            JLabel infoLabel = createHighlightableLabel(studentInfo);
-            infoLabel.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+            JLabel infoLabel = new JLabel(studentInfo);
+            infoLabel.setFont(UiTheme.plain(12));
             studentPanel.add(infoLabel, gbc);
 
             // 保存引用以便高亮
             checkBoxToInfoLabel.put(checkBox, infoLabel);
 
-            // 存储原始文本用于高亮
-            infoLabel.putClientProperty("originalText", studentInfo);
+            // 存储姓名用于高亮
             infoLabel.putClientProperty("studentName", student.getRealName());
 
             // 钩子方法：添加额外列（如输入框、日期选择等）
@@ -139,36 +130,7 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
         add(mainPanel);
 
         // 添加搜索监听器
-        setupSearchListener();
-    }
-
-    /**
-     * 创建可高亮的标签
-     */
-    private JLabel createHighlightableLabel(String text) {
-        return new JLabel(text);
-    }
-
-    /**
-     * 设置搜索监听器
-     */
-    private void setupSearchListener() {
-        searchField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                highlightStudents();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                highlightStudents();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                highlightStudents();
-            }
-        });
+        UiUtil.onDocumentChange(searchField.getDocument(), this::highlightStudents);
     }
 
     /**
@@ -179,21 +141,20 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
 
         for (Map.Entry<JCheckBox, JLabel> entry : checkBoxToInfoLabel.entrySet()) {
             JLabel label = entry.getValue();
-            String originalText = (String) label.getClientProperty("originalText");
             String studentName = (String) label.getClientProperty("studentName");
 
             if (searchText.isEmpty()) {
                 // 无搜索文本，恢复默认样式
                 label.setForeground(Color.BLACK);
-                label.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+                label.setFont(UiTheme.plain(12));
             } else if (studentName != null && studentName.toLowerCase().contains(searchText)) {
                 // 匹配，高亮显示
-                label.setForeground(new Color(0, 100, 0)); // 深绿色
-                label.setFont(new Font("微软雅黑", Font.BOLD, 12));
+                label.setForeground(UiTheme.HIGHLIGHT);
+                label.setFont(UiTheme.bold(12));
             } else {
                 // 不匹配，淡化显示
-                label.setForeground(Color.GRAY);
-                label.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+                label.setForeground(UiTheme.MUTED);
+                label.setFont(UiTheme.plain(12));
             }
         }
     }
@@ -227,7 +188,8 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
      * 自定义滚动面板（子类可重写）
      */
     protected void customizeScrollPane(JScrollPane scrollPane) {
-        // 默认实现：无特殊设置
+        scrollPane.getVerticalScrollBar().setUnitIncrement(25);
+        scrollPane.getVerticalScrollBar().setBlockIncrement(120);
     }
 
     /**
@@ -244,7 +206,21 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
     }
 
     /**
-     * 创建按钮面板（子类可重写以添加额外按钮）
+     * 勾选全部学生
+     */
+    protected void selectAll() {
+        studentCheckBoxes.forEach(cb -> cb.setSelected(true));
+    }
+
+    /**
+     * 取消勾选全部学生
+     */
+    protected void deselectAll() {
+        studentCheckBoxes.forEach(cb -> cb.setSelected(false));
+    }
+
+    /**
+     * 创建按钮面板（子类一般只需通过 addExtraButtons 追加按钮）
      */
     protected JPanel createButtonPanel() {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
@@ -254,29 +230,14 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
         JButton btnOK = new JButton("确定");
         JButton btnCancel = new JButton("取消");
 
-        // 全选按钮
-        btnSelectAll.addActionListener(ev -> {
-            for (JCheckBox cb : studentCheckBoxes) {
-                cb.setSelected(true);
-            }
-        });
+        btnSelectAll.addActionListener(ev -> selectAll());
+        btnDeselectAll.addActionListener(ev -> deselectAll());
 
-        // 取消全选按钮
-        btnDeselectAll.addActionListener(ev -> {
-            for (JCheckBox cb : studentCheckBoxes) {
-                cb.setSelected(false);
-            }
-        });
-
-        // 确定按钮
         btnOK.addActionListener(ev -> {
             List<StudentInfo> selectedStudents = getSelectedStudents();
 
             if (selectedStudents.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                    "请至少选择一个学生！",
-                    "提示",
-                    JOptionPane.WARNING_MESSAGE);
+                UiUtil.warn(this, "请至少选择一个学生！");
                 return;
             }
 
@@ -284,15 +245,21 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
             onOK(selectedStudents);
         });
 
-        // 取消按钮
         btnCancel.addActionListener(ev -> dispose());
 
         buttonPanel.add(btnSelectAll);
         buttonPanel.add(btnDeselectAll);
+        addExtraButtons(buttonPanel);
         buttonPanel.add(btnOK);
         buttonPanel.add(btnCancel);
 
         return buttonPanel;
+    }
+
+    /**
+     * 在「取消全选」与「确定」之间追加自定义按钮（子类可重写）
+     */
+    protected void addExtraButtons(JPanel buttonPanel) {
     }
 
     /**

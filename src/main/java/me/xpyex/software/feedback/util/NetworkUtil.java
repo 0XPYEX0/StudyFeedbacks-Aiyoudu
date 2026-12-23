@@ -14,6 +14,14 @@ import org.slf4j.LoggerFactory;
 
 public class NetworkUtil {
     private static final Logger log = LoggerFactory.getLogger(NetworkUtil.class);
+    /**
+     * 共享的 HttpClient 实例（线程安全，可复用连接池）
+     */
+    private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
+
+    public static HttpClient httpClient() {
+        return HTTP_CLIENT;
+    }
 
     public static void killEdgeDriver() {
         System.out.println("尝试关闭 msedgedriver.exe...");
@@ -35,13 +43,12 @@ public class NetworkUtil {
         log.info("  → 正在下载文件到：{}", outputFile.getPath());
 
         // 下载文件
-        HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
                                   .uri(URI.create(url))
                                   .GET()
                                   .build();
 
-        HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
         if (response.statusCode() == 200) {
             Files.copy(response.body(), outputFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             log.info("  √ 文件下载成功：{}", outputFile.getName());

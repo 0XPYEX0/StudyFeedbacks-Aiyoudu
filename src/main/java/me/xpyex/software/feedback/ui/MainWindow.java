@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -12,7 +11,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.WeekFields;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +35,7 @@ import me.xpyex.software.feedback.tasks.basis.TokenGetter;
 import me.xpyex.software.feedback.tasks.feedback.DeepSeekAnalyzer;
 import me.xpyex.software.feedback.tasks.feedback.StudentInfoCollector;
 import me.xpyex.software.feedback.tasks.studyPrepare.PrintStudentStudy;
+import me.xpyex.software.feedback.ui.basic.UiTheme;
 import me.xpyex.software.feedback.util.LogUtil;
 import me.xpyex.software.feedback.util.NetworkUtil;
 import me.xpyex.software.feedback.util.TaskExecutor;
@@ -45,7 +44,7 @@ import me.xpyex.software.feedback.util.TimeUtil;
 /**
  * 主窗口：顶部操作按钮 + 中间学生列表（不再分组），日志统一输出到控制台。
  * <p>
- * 每行代表一名学生：勾选框 | 学生姓名 | 年级 | 剩余课次(≤5 红字加粗) | 课时安排 | 学案设置 | 修改信息 | 反馈相关
+ * 每行代表一名学生：勾选框 | 学生姓名 | 年级 | 剩余课次(≤5 红字加粗) | 课时安排 | 学案设置 | 反馈相关 | 上次反馈至今(次)
  */
 public class MainWindow extends JFrame {
     public static MainWindow current;
@@ -87,7 +86,7 @@ public class MainWindow extends JFrame {
 
     private static JButton button(String text, String tip) {
         JButton b = new JButton(text);
-        b.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        b.setFont(UiTheme.plain(13));
         b.setPreferredSize(new Dimension(118, 34));
         b.setToolTipText(tip);
         return b;
@@ -97,14 +96,14 @@ public class MainWindow extends JFrame {
 
     private static JLabel headerLabel(String text) {
         JLabel l = new JLabel(text, JLabel.CENTER);
-        l.setFont(new Font("微软雅黑", Font.BOLD, 13));
+        l.setFont(UiTheme.bold(13));
         l.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
         return l;
     }
 
     private static JLabel cellLabel(String text) {
         JLabel l = new JLabel(text == null ? "" : text, JLabel.CENTER);
-        l.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        l.setFont(UiTheme.plain(13));
         return l;
     }
 
@@ -245,16 +244,14 @@ public class MainWindow extends JFrame {
 
         if (students.isEmpty()) {
             JLabel empty = new JLabel("暂无学生数据，请点击顶部【读取学生】加载", JLabel.CENTER);
-            empty.setFont(new Font("微软雅黑", Font.PLAIN, 15));
+            empty.setFont(UiTheme.plain(15));
             empty.setForeground(Color.GRAY);
             JPanel p = new JPanel(new BorderLayout());
             p.add(empty, BorderLayout.CENTER);
             listContainer.add(p, BorderLayout.CENTER);
         } else {
             List<StudentInfo> all = students.values().stream()
-                                        .sorted(Comparator.comparingInt(StudentInfo::getGrade)
-                                                    .thenComparing(StudentInfo::getRealName,
-                                                        Comparator.nullsLast(String::compareTo)))
+                                        .sorted(StudentReader.DISPLAY_ORDER)
                                         .toList();
             listContainer.add(buildStudentList(all), BorderLayout.CENTER);
         }
@@ -306,7 +303,6 @@ public class MainWindow extends JFrame {
         header.add(headerLabel("剩余课次"));
         header.add(headerLabel("课时安排"));
         header.add(headerLabel("学案设置"));
-        header.add(headerLabel("修改信息"));
         header.add(headerLabel("反馈相关"));
         header.add(headerLabel("上次反馈至今(次)"));
         return header;
@@ -350,10 +346,9 @@ public class MainWindow extends JFrame {
         // 第4-7列 操作按钮
         JButton btnSchedule = new JButton("课时安排");
         JButton btnStudy = new JButton("学案设置");
-        JButton btnEdit = new JButton("修改信息");
         JButton btnFeedback = new JButton("反馈相关");
-        for (JButton b : new JButton[]{btnSchedule, btnStudy, btnEdit, btnFeedback}) {
-            b.setFont(new Font("微软雅黑", Font.PLAIN, 12));
+        for (JButton b : new JButton[]{btnSchedule, btnStudy, btnFeedback}) {
+            b.setFont(UiTheme.plain(12));
             row.add(b);
         }
 
@@ -378,10 +373,6 @@ public class MainWindow extends JFrame {
             refreshAll(); // 课时变化会改变剩余课次与所属分组
         });
         btnStudy.addActionListener(e -> StudyConfigDialog.showDialog(this, student));
-        btnEdit.addActionListener(e -> {
-            EditStudentInfoDialog.showDialog(this, student);
-            refreshAll(); // 提交成功会刷新，这里兜底
-        });
         btnFeedback.addActionListener(e -> StudentActionDialog.showDialog(this, student));
         return row;
     }
@@ -392,14 +383,14 @@ public class MainWindow extends JFrame {
     private JLabel remainingCell(StudentInfo student) {
         StudentSchedule schedule = ScheduleManager.load(student.getStudentId());
         JLabel label = new JLabel("—", JLabel.CENTER);
-        label.setFont(new Font("微软雅黑", Font.PLAIN, 13));
+        label.setFont(UiTheme.plain(13));
         if (schedule != null) {
             // 已上课次数来源见 ScheduleManager.attendedCount(...) 的 TODO 占位
             int remaining = ScheduleManager.remainingLessons(schedule);
             label.setText(String.valueOf(remaining));
             if (remaining <= 5) {
-                label.setFont(new Font("微软雅黑", Font.BOLD, 13));
-                label.setForeground(new Color(200, 0, 0));
+                label.setFont(UiTheme.bold(13));
+                label.setForeground(UiTheme.DANGER);
             }
         }
         return label;

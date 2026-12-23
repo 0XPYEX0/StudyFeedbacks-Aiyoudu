@@ -2,7 +2,6 @@ package me.xpyex.software.feedback.tasks.basis;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Scanner;
@@ -11,6 +10,7 @@ import javax.swing.SwingUtilities;
 import me.xpyex.software.feedback.ui.MainWindow;
 import me.xpyex.software.feedback.util.AiyouduUtil;
 import me.xpyex.software.feedback.util.LogUtil;
+import me.xpyex.software.feedback.util.NetworkUtil;
 import me.xpyex.software.feedback.util.TimeUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -140,7 +140,7 @@ public class TokenGetter {
     private static boolean checkAvailable() {
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(verifyUrl)).GET().build();
-            String body = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString()).body();
+            String body = NetworkUtil.httpClient().send(request, HttpResponse.BodyHandlers.ofString()).body();
             return "true".equalsIgnoreCase(body);
         } catch (IOException | InterruptedException e) {
             e.printStackTrace();

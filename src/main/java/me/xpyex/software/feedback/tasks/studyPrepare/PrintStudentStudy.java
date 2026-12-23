@@ -28,9 +28,9 @@ import me.xpyex.software.feedback.study.StudyConfigManager;
 import me.xpyex.software.feedback.tasks.basis.StudentReader;
 import me.xpyex.software.feedback.tasks.basis.StudentUpdater;
 import me.xpyex.software.feedback.util.AiyouduUtil;
-import me.xpyex.software.feedback.util.GsonUtil;
 import me.xpyex.software.feedback.util.LogUtil;
 import me.xpyex.software.feedback.util.NetworkUtil;
+import me.xpyex.software.feedback.util.StudentFileStore;
 import me.xpyex.software.feedback.util.TimeUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -252,12 +252,11 @@ public class PrintStudentStudy {
                     log.warn("  ! 未获取到题型 {} 的打印学案（可能未生成纸质版），跳过合并下载", typeName);
                     return;
                 }
-                singleTypeFinalUrl = PrintStudy.MergeStudySplit.url
-                                         .postUrlWithToken(PrintStudy.MergeStudySplit.of()
-                                                               .setType(1)  // 仅题目
-                                                               .setStudentId(student.getStudentId() + "")
-                                                               .addAll(printLinks))
-                                         .toResponse();
+                singleTypeFinalUrl = PrintStudy.MergeStudySplit.of()
+                                         .setType(1)  // 仅题目
+                                         .setStudentId(student.getStudentId() + "")
+                                         .addAll(printLinks)
+                                         .sendToUrl();
             }
             if (singleTypeFinalUrl.isSuccess()) {
                 log.info("  √ 题型 {} 学案合并完成", typeName);
@@ -269,11 +268,11 @@ public class PrintStudentStudy {
         });
 
         if (!pdfToMerge.isEmpty()) {
-            AYDResponse mergeResult = MergePdf.url.postUrlWithToken(MergePdf.of().addAll(
+            AYDResponse mergeResult = MergePdf.of().addAll(
                 pdfToMerge.stream()
                     .map(response -> response.getData().getAsString())
                     .collect(Collectors.toSet())
-            )).toResponse();
+            ).sendToUrl();
             downloadPdf(mergeResult.getData().getAsString(), student, "所有题型合并结果");
         }
     }
@@ -282,14 +281,14 @@ public class PrintStudentStudy {
         PrintListening packet = PrintListening.of().setStudentId(student.getStudentId() + "");
         ArrayList<String> links = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            AYDResponse response = PrintListening.queryListeningUrl.postUrlWithToken(packet).toResponse();
+            AYDResponse response = packet.sendToUrl();
             if (response.isSuccess() && response.dataIsJsonObject()) {
                 links.add(response.getDataAsJsonObject().get("printStudyUrl").getAsString());
             } else {
                 LogUtil.logNecessary("打印 学生{} 的纸质学案 {} 过程出现错误，请注意", student.getRealName(), PrintingStudyType.LISTENING.getName());
             }
         }
-        return MergePdf.url.postUrlWithToken(MergePdf.of().addAll(links)).toResponse();
+        return MergePdf.of().addAll(links).sendToUrl();
     }
 
     /**
@@ -303,7 +302,7 @@ public class PrintStudentStudy {
                                      .setGenerateAnalysis(false)
                                      .setGenerateAnswer(false)
                                      .setPrintNum(printNum);
-        AYDResponse response = PrintStudy.url.postUrlWithToken(printPacket).toResponse();
+        AYDResponse response = printPacket.sendToUrl();
         TimeUtil.sleep(500);
         if (response != null && response.isSuccess()) {
             log.info("  √ 已生成学案 {} 份（每份 {} 篇）", printNum, articleNum);
@@ -339,7 +338,7 @@ public class PrintStudentStudy {
     private static void downloadPdf(String pdfUrl, StudentInfo student, String typeName) {
         try {
             String group = student.getGroup() != null ? student.getGroup().trim() : "未分组";
-            group = group.replaceAll("[/\\\\:*?\"<>|]", "_");
+            group = StudentFileStore.sanitize(group);
 
             // 从 URL 中提取原始文件名并去掉查询参数
             String fileName = pdfUrl.substring(pdfUrl.lastIndexOf('/') + 1);
@@ -371,7 +370,7 @@ public class PrintStudentStudy {
             RecoverDay recoverDay = RecoverDay.of()
                                         .setStudentId(student.getStudentId())
                                         .setDay(expireDay);
-            AYDResponse response = RecoverDay.url.postUrlWithToken(recoverDay).toResponse();
+            AYDResponse response = recoverDay.sendToUrl();
             if (response != null && response.isSuccess()) {
                 log.info("  √ 退费请求已发送");
             } else {
@@ -389,9 +388,8 @@ public class PrintStudentStudy {
     private static void rechargeOneMonth(StudentInfo student) {
         log.info("  → 正在按月续费一个月...");
         ApplyStudentCard rechargePacket = ApplyStudentCard.month(1).setStudentId(student.getStudentId());
-        String requestJson = GsonUtil.toJsonStr(rechargePacket, false);
-        String response = AiyouduUtil.postUrlWithToken(ApplyStudentCard.url, requestJson);
-        if (response != null && !response.isEmpty()) {
+        AYDResponse response = rechargePacket.sendToUrl();
+        if (response != null && response.isSuccess()) {
             log.info("  √ 续费请求已发送");
         } else {
             log.error("  ✗ 续费请求失败");
@@ -406,8 +404,8 @@ public class PrintStudentStudy {
         RecoverMonth recover = RecoverMonth.of()
                                    .setStudentId(student.getStudentId())
                                    .setMonth(1);
-        String response = AiyouduUtil.postUrlWithToken(RecoverMonth.url, recover);
-        if (response != null && !response.isEmpty()) {
+        AYDResponse response = recover.sendToUrl();
+        if (response != null && response.isSuccess()) {
             log.info("  √ 回收月卡请求已发送（1 个月）");
         } else {
             log.error("  ✗ 回收月卡请求失败");

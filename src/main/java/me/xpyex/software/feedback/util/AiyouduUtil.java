@@ -68,8 +68,8 @@ public class AiyouduUtil {
             if (Main.debug && content != null) {
                 log.info("{} 内容：{}", method, content);
             }
-            // 创建 HttpClient 实例
-            HttpClient client = HttpClient.newHttpClient();
+            // 使用共享 HttpClient 实例
+            HttpClient client = NetworkUtil.httpClient();
             HttpRequest request = switch (method.toUpperCase()) {
                 case "GET" -> createRequest(apiUrl).GET().build();
                 case "POST" -> createRequest(apiUrl).POST(HttpRequest.BodyPublishers.ofString(content)).build();

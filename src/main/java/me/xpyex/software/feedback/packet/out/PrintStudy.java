@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 import me.xpyex.software.feedback.packet.both.AYDPacket;
+import me.xpyex.software.feedback.packet.in.AYDResponse;
 import me.xpyex.software.feedback.util.AiyouduUtil;
 
 @Data
@@ -21,6 +22,11 @@ public class PrintStudy extends AYDPacket {
     private int isAnalysis = 0;  // 是否包含文章解析
     private int urlType = 1;  // URL的类型. 此处体现为生成学案时候是否生成答案，默认为不生成(1)，若需生成则设为0
     private int studentId;
+
+    @Override
+    public AYDResponse sendToUrl() {
+        return postTo(url);
+    }
 
     public PrintStudy setGenerateAnalysis(boolean analysis) {
         this.isAnalysis = analysis ? 1 : 0;
@@ -38,6 +44,11 @@ public class PrintStudy extends AYDPacket {
     public static class LegacyMergeStudy extends AYDPacket {
         public static final String url = AiyouduUtil.apiUrl + "student/study/printMerge";
         private final List<Integer> printIds = new ArrayList<>();
+
+        @Override
+        public AYDResponse sendToUrl() {
+            return postTo(url);
+        }
 
         public LegacyMergeStudy add(int id) {
             printIds.add(id);
@@ -58,6 +69,11 @@ public class PrintStudy extends AYDPacket {
         private final List<String> urlList = new ArrayList<>();
         private String studentId;
         private int type;  // 打印类型，0为全部，1为仅题目，2为仅答案，3为仅解析
+
+        @Override
+        public AYDResponse sendToUrl() {
+            return postTo(url);
+        }
 
         public MergeStudySplit addUrl(String url) {
             urlList.add(url);
