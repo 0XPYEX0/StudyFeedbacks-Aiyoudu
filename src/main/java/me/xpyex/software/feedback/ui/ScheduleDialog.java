@@ -22,7 +22,7 @@ import me.xpyex.software.feedback.util.LogUtil;
 import me.xpyex.software.feedback.util.TimeUtil;
 
 /**
- * 课时安排弹窗（单名学生）：只维护「当前计费开始日期 + 总次数」，改动即保存。
+ * 课时安排弹窗(单名学生)：只维护「当前计费开始日期 + 总次数」，改动即保存。
  * <p>
  * 月历、上课/请假等考勤已移除；「剩余课次」的已上课数据来源见
  * {@code ScheduleManager.attendedCount(...)} 的 TODO 占位。
@@ -128,7 +128,7 @@ public class ScheduleDialog extends JDialog {
         if (!raw.isEmpty()) {
             LocalDate parsed = TimeUtil.parseIso(raw);
             if (parsed == null) {
-                LogUtil.logNecessary("课时安排：开始日期格式非法（应为 yyyy-MM-dd），已保留上次有效值");
+                LogUtil.logNecessary("课时安排：开始日期格式非法(应为 yyyy-MM-dd)，已保留上次有效值");
                 startField.setText(schedule.getStartDate() == null ? "" : schedule.getStartDate());
             } else {
                 schedule.setStartDate(TimeUtil.toIso(parsed));

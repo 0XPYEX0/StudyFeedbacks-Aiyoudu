@@ -63,7 +63,7 @@ public class ApiTester {
      * 测试 POST URL,自动携带 Token 和请求体访问 API
      *
      * @param url         要测试的 URL
-     * @param requestBody POST 请求体内容（JSON 格式）
+     * @param requestBody POST 请求体内容(JSON 格式)
      */
     public static void postToUrlTest(String url, String requestBody) {
         // 检查 Token 是否存在

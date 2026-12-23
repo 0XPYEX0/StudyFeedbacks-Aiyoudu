@@ -25,7 +25,7 @@ import me.xpyex.software.feedback.ui.basic.UiUtil;
 import me.xpyex.software.feedback.util.LogUtil;
 
 /**
- * 学案设置弹窗：为单个学生配置每种题型的打印篇数（实时自动保存，无需提交按钮）。
+ * 学案设置弹窗：为单个学生配置每种题型的打印篇数(实时自动保存，无需提交按钮)。
  * <p>
  * 保存位置：config/study/{真实姓名}_{studentId}.json
  */
@@ -49,7 +49,7 @@ public class StudyConfigDialog extends JDialog {
     }
 
     /**
-     * 显示学案设置弹窗（模态）
+     * 显示学案设置弹窗(模态)
      */
     public static void showDialog(JFrame parent, StudentInfo student) {
         new StudyConfigDialog(parent, student).setVisible(true);
@@ -59,7 +59,7 @@ public class StudyConfigDialog extends JDialog {
         JPanel main = new JPanel(new BorderLayout(10, 10));
         main.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        JLabel hint = new JLabel("配置各题型打印篇数（正整数），修改后自动保存");
+        JLabel hint = new JLabel("配置各题型打印篇数(正整数)，修改后自动保存");
         hint.setFont(UiTheme.plain(13));
         main.add(hint, BorderLayout.NORTH);
 
@@ -98,7 +98,7 @@ public class StudyConfigDialog extends JDialog {
         gbc.gridy = row;
         gbc.gridwidth = 2;
         gbc.weightx = 1.0;
-        JCheckBox refundBox = new JCheckBox("打印完成后回收月卡（退费）；不勾选则给学生保留该月卡", config.isRefundMonth());
+        JCheckBox refundBox = new JCheckBox("打印完成后回收月卡(退费)；不勾选则给学生保留该月卡", config.isRefundMonth());
         refundBox.setFont(UiTheme.plain(13));
         form.add(refundBox, gbc);
         refundBox.addActionListener(e -> {
@@ -125,14 +125,14 @@ public class StudyConfigDialog extends JDialog {
         if (initializing) return;
         String text = field.getText().trim();
         if (text.isEmpty()) {
-            // 空输入不立即覆盖（视为正在编辑），此前合法值已保存过
+            // 空输入不立即覆盖(视为正在编辑)，此前合法值已保存过
             return;
         }
         int value;
         try {
             value = Integer.parseInt(text);
         } catch (NumberFormatException e) {
-            LogUtil.logNecessary("学案设置：题型 {} 输入非法（非数字），已重置为 0", type.getName());
+            LogUtil.logNecessary("学案设置：题型 {} 输入非法(非数字)，已重置为 0", type.getName());
             resetField(type, field);
             return;
         }

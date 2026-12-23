@@ -19,7 +19,7 @@ public class StudyConfigManager {
     private static final StudentFileStore STORE = StudentFileStore.of(DIR, "未命名");
 
     /**
-     * 依据当前学生信息生成配置文件名（清理 Windows 非法字符）
+     * 依据当前学生信息生成配置文件名(清理 Windows 非法字符)
      */
     public static File fileOf(StudentInfo student) {
         return STORE.fileFor(student.getRealName(), student.getStudentId());
@@ -54,7 +54,7 @@ public class StudyConfigManager {
     }
 
     /**
-     * 保存学案配置（自动以最新学生信息修正文件名对应的 id/姓名）
+     * 保存学案配置(自动以最新学生信息修正文件名对应的 id/姓名)
      */
     public static boolean save(StudentInfo student, StudyConfig config) {
         if (student == null || config == null) return false;

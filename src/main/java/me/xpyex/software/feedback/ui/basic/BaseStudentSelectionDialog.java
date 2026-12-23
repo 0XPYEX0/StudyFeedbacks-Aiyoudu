@@ -46,7 +46,7 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
     }
 
     /**
-     * 初始化UI（模板方法）
+     * 初始化UI(模板方法)
      */
     protected void initBaseUI() {
         JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
@@ -67,7 +67,7 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
 
         mainPanel.add(topPanel, BorderLayout.NORTH);
 
-        // 中间复选框列表（带滚动）
+        // 中间复选框列表(带滚动)
         JPanel studentPanel = new JPanel(new GridBagLayout());
         JScrollPane scrollPane = new JScrollPane(studentPanel);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -100,7 +100,7 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
             checkBoxToStudentId.put(checkBox, studentId);
             studentPanel.add(checkBox, gbc);
 
-            // 第1列：学生信息（使用普通JLabel，后续通过文本高亮）
+            // 第1列：学生信息(使用普通JLabel，后续通过文本高亮)
             gbc.gridx = 1;
             gbc.weightx = 1.0;
             gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -115,7 +115,7 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
             // 存储姓名用于高亮
             infoLabel.putClientProperty("studentName", student.getRealName());
 
-            // 钩子方法：添加额外列（如输入框、日期选择等）
+            // 钩子方法：添加额外列(如输入框、日期选择等)
             addExtraColumns(gbc, row, student, studentPanel);
 
             row++;
@@ -160,14 +160,14 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
     }
 
     /**
-     * 获取提示信息文本（子类可重写）
+     * 获取提示信息文本(子类可重写)
      */
     protected String getHintText() {
         return "请选择要处理的学生：";
     }
 
     /**
-     * 格式化学生信息显示（子类可重写）
+     * 格式化学生信息显示(子类可重写)
      */
     protected String formatStudentInfo(StudentInfo student) {
         return String.format("%-10s [%s] [ID:%d] - %s",
@@ -178,14 +178,14 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
     }
 
     /**
-     * 是否默认全选（子类可重写）
+     * 是否默认全选(子类可重写)
      */
     protected boolean isDefaultSelected() {
         return true;
     }
 
     /**
-     * 自定义滚动面板（子类可重写）
+     * 自定义滚动面板(子类可重写)
      */
     protected void customizeScrollPane(JScrollPane scrollPane) {
         scrollPane.getVerticalScrollBar().setUnitIncrement(25);
@@ -193,7 +193,7 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
     }
 
     /**
-     * 添加额外列的钩子方法（子类可重写）
+     * 添加额外列的钩子方法(子类可重写)
      *
      * @param gbc          布局约束
      * @param row          当前行号
@@ -220,7 +220,7 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
     }
 
     /**
-     * 创建按钮面板（子类一般只需通过 addExtraButtons 追加按钮）
+     * 创建按钮面板(子类一般只需通过 addExtraButtons 追加按钮)
      */
     protected JPanel createButtonPanel() {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
@@ -257,13 +257,13 @@ public abstract class BaseStudentSelectionDialog extends JDialog {
     }
 
     /**
-     * 在「取消全选」与「确定」之间追加自定义按钮（子类可重写）
+     * 在「取消全选」与「确定」之间追加自定义按钮(子类可重写)
      */
     protected void addExtraButtons(JPanel buttonPanel) {
     }
 
     /**
-     * 确定按钮点击处理（子类可重写）
+     * 确定按钮点击处理(子类可重写)
      *
      * @param selectedStudents 选中的学生列表
      */

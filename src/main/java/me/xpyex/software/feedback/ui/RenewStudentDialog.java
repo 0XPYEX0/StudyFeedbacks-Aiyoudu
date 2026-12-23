@@ -16,7 +16,7 @@ import me.xpyex.software.feedback.util.ConfigManager;
 
 /**
  * 学生续费天数配置对话框
- * 布局：左边勾选框 + 中间学生信息 + 右边续费天数输入（实时保存）
+ * 布局：左边勾选框 + 中间学生信息 + 右边续费天数输入(实时保存)
  */
 public class RenewStudentDialog extends BaseStudentSelectionDialog {
     // 内存中的续费配置，键为学生姓名，值为续费天数
@@ -74,7 +74,7 @@ public class RenewStudentDialog extends BaseStudentSelectionDialog {
         gbc.weightx = 0;
         gbc.fill = GridBagConstraints.NONE;
 
-        // 从内存配置中加载默认值，默认为1（续1天）
+        // 从内存配置中加载默认值，默认为1(续1天)
         int defaultDays = renewConfig.getOrDefault(student.getRealName(), 1);
 
         JTextField dayField = new JTextField(String.valueOf(defaultDays), 5);

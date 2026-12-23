@@ -7,7 +7,7 @@ import me.xpyex.software.feedback.packet.both.StudentInfo;
 import me.xpyex.software.feedback.ui.basic.BaseStudentSelectionDialog;
 
 /**
- * 通用学生选择对话框 - 用于选择要处理的学生列表（不包含额外配置项）
+ * 通用学生选择对话框 - 用于选择要处理的学生列表(不包含额外配置项)
  * 适用于只需要选择学生的场景，如AI点评等
  */
 public class SimpleStudentSelectionDialog extends BaseStudentSelectionDialog {

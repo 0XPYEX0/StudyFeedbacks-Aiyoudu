@@ -25,7 +25,7 @@ public class LoginUtil {
     private final String baseUrl;
     /**
      * -- GETTER --
-     * 获取 WebDriver 实例（用于高级操作）
+     * 获取 WebDriver 实例(用于高级操作)
      */
     @Getter
     private WebDriver driver;
@@ -36,7 +36,7 @@ public class LoginUtil {
     }
 
     /**
-     * 初始化 Edge 浏览器（Windows 自带）
+     * 初始化 Edge 浏览器(Windows 自带)
      */
     public void initBrowser() {
         // 优先使用项目目录中的 EdgeDriver
@@ -106,7 +106,7 @@ public class LoginUtil {
             // 先等待一小段时间，避免页面还在加载中
             Thread.sleep(2000);
 
-            // 等待 URL 变化或者出现登录后的特定元素（需要根据实际页面调整）
+            // 等待 URL 变化或者出现登录后的特定元素(需要根据实际页面调整)
             // 这里假设登录后 URL 会发生变化，或者出现登出按钮等元素
             wait.until(webDriver -> {
                 String currentUrl = webDriver.getCurrentUrl();
@@ -179,7 +179,7 @@ public class LoginUtil {
     public String getToken() {
         log.info("开始从 LocalStorage 查找 Token...");
 
-        // 优先从 LocalStorage 获取（根据 F12 看到的实际名称调整）
+        // 优先从 LocalStorage 获取(根据 F12 看到的实际名称调整)
         try {
             JavascriptExecutor js = (JavascriptExecutor) driver;
 

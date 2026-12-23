@@ -1,22 +1,16 @@
 package me.xpyex.software.feedback.tasks.feedback;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
+import me.xpyex.software.feedback.tasks.ai.DeepSeekClient;
 import me.xpyex.software.feedback.ui.MainWindow;
-import me.xpyex.software.feedback.util.GsonUtil;
 import me.xpyex.software.feedback.util.LogUtil;
-import me.xpyex.software.feedback.util.NetworkUtil;
 import me.xpyex.software.feedback.util.TimeUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,21 +23,15 @@ public class DeepSeekAnalyzer {
     private static final Logger log = LoggerFactory.getLogger(DeepSeekAnalyzer.class.getSimpleName());
 
     // 配置文件路径
-    private static final File FOLDER = new File("AI");
-    private static final String API_URL_FILE = "api.txt";
-    private static final String API_KEY_FILE = "key.txt";
     private static final String PROMPT_FILE = "prompt.txt";
-    private static final String MODEL_FILE = "model.txt";
 
     // DeepSeek API 配置
-    private static String apiUrl;
-    private static String apiKey;
+    private static DeepSeekClient.Config aiConfig;
     private static String promptTemplate;
-    private static String model;
 
     // GUI选中的学生列表
     private static List<StudentInfo> selectedStudents = null;
-    // 本次特殊事件（单生反馈时老师填写；留空则不给 AI，填入则作为素材一并提供）
+    // 本次特殊事件(单生反馈时老师填写；留空则不给 AI，填入则作为素材一并提供)
     private static String specialEvent = null;
 
     // 供 UI 在发起 AI 反馈前设置"本次特殊事件"；空串/空白等价于不提供
@@ -56,7 +44,7 @@ public class DeepSeekAnalyzer {
     }
 
     /**
-     * 启动分析流程（支持GUI选中学生）
+     * 启动分析流程(支持GUI选中学生)
      *
      * @param students GUI选中的学生列表，为null则处理所有学生
      */
@@ -105,32 +93,12 @@ public class DeepSeekAnalyzer {
     private static void loadConfig() throws IOException {
         log.info("正在加载配置文件...");
 
-        // 读取 API 地址
-        apiUrl = readRequiredFile("API 配置", API_URL_FILE);
-        log.info("API 地址：{}", apiUrl);
-
-        // 读取 API 密钥
-        apiKey = readRequiredFile("API 密钥", API_KEY_FILE);
-        log.info("API 密钥：{}...", apiKey.substring(0, Math.min(10, apiKey.length())));
+        // API 地址 / 密钥 / 模型统一交由 DeepSeekClient 加载
+        aiConfig = DeepSeekClient.loadConfig();
 
         // 读取 Prompt 模板
-        promptTemplate = readRequiredFile("Prompt 模板", PROMPT_FILE);
+        promptTemplate = DeepSeekClient.readRequiredFile("Prompt 模板", PROMPT_FILE);
         log.info("Prompt 模板长度：{} 字符", promptTemplate.length());
-
-        //读取模型
-        model = readRequiredFile("模型", MODEL_FILE);
-        log.info("模型：{}", model);
-    }
-
-    /**
-     * 读取 AI 目录下必需的配置文件内容；不存在时抛 IOException
-     */
-    private static String readRequiredFile(String label, String fileName) throws IOException {
-        File file = new File(FOLDER, fileName);
-        if (!file.exists()) {
-            throw new IOException(label + "文件不存在：" + fileName);
-        }
-        return Files.readString(file.toPath(), StandardCharsets.UTF_8).trim();
     }
 
     /**
@@ -201,7 +169,7 @@ public class DeepSeekAnalyzer {
             log.info("[{}/{}] 正在分析文件：{}", current, total, data.relativePath);
 
             try {
-                // 发送请求到 DeepSeek：先合并该生最近 N 条历史反馈，再附上本次特殊事件（若有）
+                // 发送请求到 DeepSeek：先合并该生最近 N 条历史反馈，再附上本次特殊事件(若有)
                 String contentToSend = applySpecialEvent(mergeHistoryIfAny(data), data);
 
                 String response = sendToDeepSeek(promptTemplate, contentToSend);
@@ -233,86 +201,10 @@ public class DeepSeekAnalyzer {
     }
 
     /**
-     * 发送请求到 DeepSeek API
+     * 发送请求到 DeepSeek API(对话实现复用 {@link DeepSeekClient})
      */
     private static String sendToDeepSeek(String prompt, String fileContent) {
-        try {
-            log.info("正在发送请求到 DeepSeek API...");
-
-            // 构建请求体 - prompt 作为 system，文件内容作为 user
-            JsonObject requestJson = new JsonObject();
-            requestJson.addProperty("model", model);
-            JsonArray messages = new JsonArray();
-            messages.add(chatMessage("system", prompt));
-            messages.add(chatMessage("user", fileContent));
-            requestJson.add("messages", messages);
-            requestJson.addProperty("stream", false);
-            String requestBody = GsonUtil.toJsonStr(requestJson, false);
-
-            // 构建 HTTP POST 请求
-            HttpRequest request = HttpRequest.newBuilder()
-                                      .uri(URI.create(apiUrl))
-                                      .POST(HttpRequest.BodyPublishers.ofString(requestBody))
-                                      .header("Content-Type", "application/json")
-                                      .header("Authorization", "Bearer " + apiKey)
-                                      .build();
-
-            // 发送请求
-            HttpResponse<String> response = NetworkUtil.httpClient().send(request, HttpResponse.BodyHandlers.ofString());
-
-            int statusCode = response.statusCode();
-            String responseBody = response.body();
-
-            if (statusCode == 200) {
-                log.info("√ DeepSeek API 请求成功");
-
-                // 解析响应，提取 content
-                return getDeepSeekResponse(responseBody);
-
-            } else {
-                log.error("✗ DeepSeek API 请求失败，状态码：{}", statusCode);
-                log.error("响应内容：{}", responseBody);
-            }
-
-        } catch (Exception e) {
-            log.error("发送 DeepSeek 请求时发生错误：", e);
-        }
-
-        return "";
-    }
-
-    private static JsonObject chatMessage(String role, String content) {
-        JsonObject message = new JsonObject();
-        message.addProperty("role", role);
-        message.addProperty("content", content);
-        return message;
-    }
-
-    /**
-     * 从 DeepSeek 响应中提取 content
-     */
-    private static String getDeepSeekResponse(String jsonResponse) {
-        try {
-            JsonObject jsonObj = GsonUtil.parseJsonObj(jsonResponse);
-
-            if (jsonObj.has("choices")) {
-                JsonArray choices = jsonObj.getAsJsonArray("choices");
-                if (!choices.isEmpty()) {
-                    JsonObject choice = choices.get(0).getAsJsonObject();
-                    if (choice.has("message")) {
-                        JsonObject message = choice.getAsJsonObject("message");
-                        if (message.has("content")) {
-                            return message.get("content").getAsString();
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.error("解析 DeepSeek 响应失败：", e);
-            log.error(jsonResponse);
-        }
-
-        return "";
+        return DeepSeekClient.chat(aiConfig, prompt, fileContent);
     }
 
     /**
@@ -342,7 +234,7 @@ public class DeepSeekAnalyzer {
     }
 
     /**
-     * 若该学生配置了历史反馈，则把最近 N 条（全局设置）以"历史反馈块"的形式合并进待分析文本；
+     * 若该学生配置了历史反馈，则把最近 N 条(全局设置)以"历史反馈块"的形式合并进待分析文本；
      * 无历史或条数设为 0 时原样返回。
      */
     private static String mergeHistoryIfAny(FileData data) {
@@ -359,7 +251,7 @@ public class DeepSeekAnalyzer {
         if (block.isEmpty()) return data.content;
 
         log.info("√ 已附带该生最近 {} 条历史反馈", n);
-        return "### 该学生最近 " + n + " 次历史反馈（请保持风格一致、避免重复内容）：\n"
+        return "### 该学生最近 " + n + " 次历史反馈(请保持风格一致、避免重复内容)：\n"
                    + block
                    + "\n\n### 本次需要生成反馈的学情数据：\n"
                    + data.content;
@@ -382,7 +274,7 @@ public class DeepSeekAnalyzer {
     }
 
     /**
-     * 追加"本次特殊事件"（老师填写）。只作用于老师选中的该名学生，留空时不提供。
+     * 追加"本次特殊事件"(老师填写)。只作用于老师选中的该名学生，留空时不提供。
      */
     private static String applySpecialEvent(String content, FileData data) {
         if (specialEvent == null || data == null) return content;
@@ -394,7 +286,7 @@ public class DeepSeekAnalyzer {
             }
         }
         return content
-                   + "\n\n### 本次特殊事件/情况补充（老师填写，请结合到本次反馈里）：\n"
+                   + "\n\n### 本次特殊事件/情况补充(老师填写，请结合到本次反馈里)：\n"
                    + specialEvent;
     }
 
@@ -405,6 +297,6 @@ public class DeepSeekAnalyzer {
         String content;        // 文件内容
         String fileName;       // 文件名
         String filePath;       // 文件绝对路径
-        String relativePath;   // 相对路径（用于显示）
+        String relativePath;   // 相对路径(用于显示)
     }
 }

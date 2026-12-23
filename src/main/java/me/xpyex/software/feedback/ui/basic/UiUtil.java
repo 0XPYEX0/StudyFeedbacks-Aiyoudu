@@ -7,7 +7,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.Document;
 
 /**
- * Swing 常用样板封装（文档监听、提示弹窗等）。
+ * Swing 常用样板封装(文档监听、提示弹窗等)。
  */
 public final class UiUtil {
     private UiUtil() {
@@ -36,14 +36,14 @@ public final class UiUtil {
     }
 
     /**
-     * 警告提示弹窗（标题：提示）
+     * 警告提示弹窗(标题：提示)
      */
     public static void warn(Component parent, String message) {
         JOptionPane.showMessageDialog(parent, message, "提示", JOptionPane.WARNING_MESSAGE);
     }
 
     /**
-     * 错误提示弹窗（标题：错误）
+     * 错误提示弹窗(标题：错误)
      */
     public static void error(Component parent, String message) {
         JOptionPane.showMessageDialog(parent, message, "错误", JOptionPane.ERROR_MESSAGE);

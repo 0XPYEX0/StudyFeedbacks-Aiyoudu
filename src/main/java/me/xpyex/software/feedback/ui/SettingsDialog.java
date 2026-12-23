@@ -15,7 +15,7 @@ import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
 import me.xpyex.software.feedback.ui.basic.UiTheme;
 
 /**
- * 偏好设置弹窗（全局）：设定生成 AI 反馈时合并的"最近几条历史反馈"条数。
+ * 偏好设置弹窗(全局)：设定生成 AI 反馈时合并的"最近几条历史反馈"条数。
  * 设置保存到 config/ai.json 的 historyCount。
  */
 public class SettingsDialog extends JDialog {

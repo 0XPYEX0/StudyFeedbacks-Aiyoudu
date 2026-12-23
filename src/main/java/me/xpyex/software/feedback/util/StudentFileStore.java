@@ -17,7 +17,7 @@ public final class StudentFileStore {
 
     private final String dir;
     /**
-     * 姓名为空时使用的文件名前缀（空串表示文件名形如 "_id.json"）
+     * 姓名为空时使用的文件名前缀(空串表示文件名形如 "_id.json")
      */
     private final String defaultName;
 
@@ -87,7 +87,7 @@ public final class StudentFileStore {
     }
 
     /**
-     * 将对象以格式化 JSON 写入指定文件（目录不存在自动创建）
+     * 将对象以格式化 JSON 写入指定文件(目录不存在自动创建)
      */
     public boolean save(File file, Object data) {
         if (file == null || data == null) return false;

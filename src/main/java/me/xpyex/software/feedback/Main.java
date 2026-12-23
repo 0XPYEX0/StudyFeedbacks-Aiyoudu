@@ -38,7 +38,7 @@ public class Main {
                 continue;
             }
             if ("1".equals(command) || "getToken".equalsIgnoreCase(command)) {
-                // 已存在 Token 时先询问是否覆盖（复用主循环的 Scanner，避免并发读取 System.in）
+                // 已存在 Token 时先询问是否覆盖(复用主循环的 Scanner，避免并发读取 System.in)
                 if (!TokenGetter.confirmOverwriteFromCli(in)) {
                     continue;
                 }
@@ -53,7 +53,7 @@ public class Main {
             } else if ("3".equals(command) || "collect".equalsIgnoreCase(command) || "collectProfiles".equalsIgnoreCase(command)) {
                 // 让用户选择日期范围
                 System.out.println("\n请选择采集的日期范围：");
-                System.out.println("直接回车使用上周（上周一到周日）");
+                System.out.println("直接回车使用上周(上周一到周日)");
                 System.out.print("请输入开始日期 (格式: yyyy-MM-dd): ");
                 in.nextLine();
                 String startDate = in.nextLine().trim();
@@ -126,14 +126,14 @@ public class Main {
         System.out.println("===================================================================");
         System.out.println("此程序用于获得爱优读后台系统 (https://group.aiyoudu.cn) 的学生数据，并进行一系列操作");
         System.out.println("请输入要进行的操作:");
-        System.out.println("【1】getToken             仅获取 Token（启动浏览器并登录）");
-        System.out.println("【2】readStudents         读取学生信息并保存到内存（需先执行 1）");
+        System.out.println("【1】getToken             仅获取 Token(启动浏览器并登录)");
+        System.out.println("【2】readStudents         读取学生信息并保存到内存(需先执行 1)");
         System.out.println("【3】collect[Profiles]    尝试登录，并收集所有信息，然后记录 [需先执行 2]");
         System.out.println("【4】feedback             将根据收集到的所有信息，交给 AI 生成一份点评 [需先执行 3]");
-        System.out.println("【5】printStudy           批量打印学案（按月续费 -> 按学案设置分题型打印 -> 可选回收月卡）[需先执行 2，学生需已配置 data/study/*.json]");
+        System.out.println("【5】printStudy           批量打印学案(按月续费 -> 按学案设置分题型打印 -> 可选回收月卡)[需先执行 2，学生需已配置 data/study/*.json]");
         System.out.println("【6】renewCard            批量续费学生卡 [需先执行 2]");
-        System.out.println("【G】getURL               测试 GET API（自动携带 Token）");
-        System.out.println("【P】postURL              测试 POST API（自动携带 Token 和请求体）");
+        System.out.println("【G】getURL               测试 GET API(自动携带 Token)");
+        System.out.println("【P】postURL              测试 POST API(自动携带 Token 和请求体)");
         System.out.println("【GUI】gui                打开图形界面窗口");
         System.out.println("     stop                 立即停止当前正在运行的任务");
         System.out.println("【H】help                 展示本帮助列表");

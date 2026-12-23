@@ -1,5 +1,8 @@
 package me.xpyex.software.feedback.tasks.feedback;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,7 +29,7 @@ import org.slf4j.LoggerFactory;
 /**
  * 学生信息自动采集器
  * 工作流程：
- * 1. 启动并等待用户登录（无超时限制）
+ * 1. 启动并等待用户登录(无超时限制)
  * 2. 获取所有有 group 值的学生
  * 3. 逐个获取学生信息和上周周报，保存到文件
  */
@@ -63,7 +66,7 @@ public class StudentInfoCollector {
         "❤️‍🔥", "❤️‍", "💡", "🔮", "🔥", "🌟", "📕",
         "📙", "📒", "📔", "📗", "📘", "📓", "⛱️", "🫧"
     };
-    // 每个学生的操作间隔时间（秒）
+    // 每个学生的操作间隔时间(秒)
     private static final int SLEEP_SECONDS_BETWEEN_STUDENTS = 5;
     private static final String getProfileDateUrl = AiyouduUtil.orgUrl + "student/myMonthData" +
                                                         "?studentId={$id}" +
@@ -312,6 +315,7 @@ public class StudentInfoCollector {
     }
 
     private static void taskFilter(SinglePanel panel, ArrayList<SinglePanel> tasks) {
+        if (panel == null || panel.getContent() == null || panel.getTitle() == null) return;
         for (String s : panel.getContent().split("/")) {
             if (s.contains("%") || s.contains("分")) {
                 panel.setRate(s);
@@ -319,6 +323,7 @@ public class StudentInfoCollector {
                 panel.setAmount(s);
             }
         }
+        if (panel.getAmount().trim().isEmpty() && panel.getRate().trim().isEmpty()) return;
         if (panel.getAmount().trim().startsWith("0")) return;
         switch (panel.getTitle()) {
             case "精准读":
@@ -345,23 +350,76 @@ public class StudentInfoCollector {
                             .replace("{$id}", "" + id)
                             .replace("{$start}", startDate)
                             .replace("{$end}", endDate);
-        AYDResponse body = GsonUtil.parseObj(AiyouduUtil.getUrlWithToken(apiUrl), AYDResponse.class);
-        if (body.isSuccess()) {
-            return GsonUtil.getGson().fromJson(body.getDataAsJsonObject().getAsJsonObject("myDataInfo"), FinishedTaskPanel.class)
-                       .setWordAndReadList(body.getDataAsJsonObject()
-                                               .getAsJsonArray("wordAndReadList").asList()
-                                               .stream()
-                                               .map(e -> GsonUtil.getGson().fromJson(e, SinglePanel.class))
-                                               .toList())
-                       .setListeningAndList(body.getDataAsJsonObject()
-                                                .getAsJsonArray("listeningAndList")
-                                                .asList()
-                                                .stream()
-                                                .map(e -> GsonUtil.getGson().fromJson(e, SinglePanel.class))
-                                                .toList())
-                       .setStartDate(startDate)
-                       .setEndDate(endDate);
+        AYDResponse body = AYDResponse.of(AiyouduUtil.getUrlWithToken(apiUrl));
+        if (!body.isSuccess() || !body.dataIsJsonObject()) return null;
+
+        JsonObject data = body.getDataAsJsonObject();
+        JsonObject myDataInfo = data.getAsJsonObject("myDataInfo");
+        if (myDataInfo == null) return null;
+
+        FinishedTaskPanel panel = GsonUtil.getGson().fromJson(myDataInfo, FinishedTaskPanel.class);
+        if (panel == null) return null;
+
+        panel.setWordAndReadList(parsePanels(data.getAsJsonArray("wordAndReadList")));
+        panel.setListeningAndList(parsePanels(data.getAsJsonArray("listeningAndList")));
+        panel.setStartDate(startDate);
+        panel.setEndDate(endDate);
+        return panel;
+    }
+
+    private static List<SinglePanel> parsePanels(JsonArray array) {
+        List<SinglePanel> list = new ArrayList<>();
+        if (array == null) return list;
+        for (JsonElement element : array) {
+            SinglePanel p = GsonUtil.getGson().fromJson(element, SinglePanel.class);
+            if (p != null) list.add(p);
         }
-        return null;
+        return list;
+    }
+
+    /**
+     * 把某段时间内的任务完成情况整理成可读文本(供 AI 任务单素材使用)
+     */
+    public static String formatTaskCompletion(FinishedTaskPanel task) {
+        if (task == null) return "(无任务完成记录)";
+
+        StringBuilder sb = new StringBuilder();
+        boolean hasData = false;
+        if (task.getStudyWord() > 0 || task.getCheckWord() > 0
+                || task.getIncreaseWord() > 0 || task.getReviewWord() > 0) {
+            hasData = true;
+            sb.append("词汇：学习 ").append(task.getStudyWord()).append(" 个")
+                .append("，测试 ").append(task.getCheckWord()).append(" 个")
+                .append("，增长 ").append(task.getIncreaseWord()).append(" 个")
+                .append("，复习 ").append(task.getReviewWord()).append(" 个\n");
+        }
+        if (task.getStudyPhrase() > 0 || task.getCheckPhrase() > 0 || task.getIncreasePhrase() > 0
+                || task.getPhraseQuestion() > 0) {
+            hasData = true;
+            sb.append("短语：学习 ").append(task.getStudyPhrase()).append(" 个")
+                .append("，测试 ").append(task.getCheckPhrase()).append(" 个")
+                .append("，增长 ").append(task.getIncreasePhrase()).append(" 个");
+            if (task.getPhraseQuestion() > 0) {
+                sb.append("，做题 ").append(task.getPhraseQuestion())
+                    .append(" 题，正确率 ").append(task.getPhraseQuestionRate()).append("%");
+            }
+            sb.append("\n");
+        }
+
+        ArrayList<SinglePanel> tasks = new ArrayList<>();
+        if (task.getWordAndReadList() != null) {
+            task.getWordAndReadList().forEach(panel -> taskFilter(panel, tasks));
+        }
+        if (task.getListeningAndList() != null) {
+            task.getListeningAndList().forEach(panel -> taskFilter(panel, tasks));
+        }
+        for (SinglePanel panel : tasks) {
+            hasData = true;
+            sb.append("- ").append(panel.getTitle()).append("：")
+                .append(panel.getAmount()).append("，").append(panel.getRate()).append("\n");
+        }
+
+        if (!hasData) return "(无任务完成记录)";
+        return sb.toString().trim();
     }
 }

@@ -52,92 +52,55 @@ import me.xpyex.software.feedback.util.TaskExecutor;
 import me.xpyex.software.feedback.util.TimeUtil;
 
 /**
- * 主窗口：顶部操作按钮 + 中间学生列表（不再分组），日志统一输出到控制台。
+ * 主窗口：顶部操作按钮 + 中间学生列表(不再分组)，日志统一输出到控制台。
  * <p>
- * 每行代表一名学生：勾选框 | 学生姓名 | 年级 | 剩余课次(≤5 红字加粗) | 课时安排 | 学案设置 | 反馈相关 | 上次反馈至今(次)
+ * 每行代表一名学生：勾选框 | 学生姓名 | 年级 | 剩余课次(≤5 红字加粗) | 课时安排 | 学案设置 | 反馈相关 | AI学情 | 上次反馈至今(次)
  */
 public class MainWindow extends JFrame {
-    // 空值（无课时配置 / 无历史反馈）始终排最后，不随升降序反转
+    // 空值(无课时配置 / 无历史反馈)始终排最后，不随升降序反转
     private static final Comparator<Integer> INT_ASC = Comparator.nullsLast(Integer::compareTo);
-    private static final Comparator<Integer> INT_DESC = Comparator.nullsLast(Comparator.<Integer>reverseOrder());
+    private static final Comparator<Integer> INT_DESC = Comparator.nullsLast(Comparator.reverseOrder());
 
     // ==================== 排序器 ====================
     private static final Comparator<StudentInfo> BY_NAME_ASC =
         Comparator.comparing(StudentInfo::getRealName, Comparator.nullsLast(String::compareTo));
     private static final Comparator<StudentInfo> BY_NAME_DESC =
         Comparator.comparing(StudentInfo::getRealName, Comparator.nullsLast(Comparator.<String>reverseOrder()));
-    private static final Comparator<StudentInfo> BY_REMAINING_ASC =
-        Comparator.<StudentInfo, Integer>comparing(MainWindow::remainingKey, INT_ASC)
-            .thenComparing(StudentReader.DISPLAY_ORDER);
-    private static final Comparator<StudentInfo> BY_REMAINING_DESC =
-        Comparator.<StudentInfo, Integer>comparing(MainWindow::remainingKey, INT_DESC)
-            .thenComparing(StudentReader.DISPLAY_ORDER);
-    private static final Comparator<StudentInfo> BY_FEEDBACK_ASC =
-        Comparator.<StudentInfo, Integer>comparing(MainWindow::feedbackKey, INT_ASC)
-            .thenComparing(StudentReader.DISPLAY_ORDER);
-    private static final Comparator<StudentInfo> BY_FEEDBACK_DESC =
-        Comparator.<StudentInfo, Integer>comparing(MainWindow::feedbackKey, INT_DESC)
-            .thenComparing(StudentReader.DISPLAY_ORDER);
-    public static MainWindow current;
-    private static Comparator<StudentInfo> studentOrder = StudentReader.DISPLAY_ORDER;  // 排序
-
-    // ==================== 后台指标（剩余课次 / 上次反馈至今） ====================
-
     /**
-     * 单行指标计算结果：remaining / feedbackDays 为 null 表示无课时配置 / 无历史反馈
-     */
-    private record StudentMetrics(Integer remaining, Integer feedbackDays, Long feedbackWeeks) {
-    }
-
-    /**
-     * 学生ID -> 指标结果；地图中不存在的学生表示仍在后台计算中（界面显示占位符）
+     * 学生ID -> 指标结果；地图中不存在的学生表示仍在后台计算中(界面显示占位符)
      */
     private static final Map<Integer, StudentMetrics> metrics = new ConcurrentHashMap<>();
+    private static final Comparator<StudentInfo> BY_REMAINING_ASC =
+        Comparator.comparing(MainWindow::remainingKey, INT_ASC)
+            .thenComparing(StudentReader.DISPLAY_ORDER);
+    private static final Comparator<StudentInfo> BY_REMAINING_DESC =
+        Comparator.comparing(MainWindow::remainingKey, INT_DESC)
+            .thenComparing(StudentReader.DISPLAY_ORDER);
+    private static final Comparator<StudentInfo> BY_FEEDBACK_ASC =
+        Comparator.comparing(MainWindow::feedbackKey, INT_ASC)
+            .thenComparing(StudentReader.DISPLAY_ORDER);
+    private static final Comparator<StudentInfo> BY_FEEDBACK_DESC =
+        Comparator.comparing(MainWindow::feedbackKey, INT_DESC)
+            .thenComparing(StudentReader.DISPLAY_ORDER);
     /**
      * 每一轮「读取学生」的代数：旧一轮的后台结果回来时代数对不上就丢弃
      */
     private static final AtomicLong metricsGeneration = new AtomicLong();
+
+    // ==================== 后台指标(剩余课次 / 上次反馈至今) ====================
     /**
      * 指标计算中的占位文本
      */
     private static final String METRIC_COMPUTING = "…";
-
-    private static boolean isMetricSorted() {
-        return studentOrder == BY_REMAINING_ASC || studentOrder == BY_REMAINING_DESC
-                   || studentOrder == BY_FEEDBACK_ASC || studentOrder == BY_FEEDBACK_DESC;
-    }
-
-    /**
-     * 取某个指标值作为排序键：未算完 / 获取失败(-999) / 无配置(缺值) 都返回 null（排最后）
-     */
-    private static Integer metricKey(StudentInfo student, Function<StudentMetrics, Integer> getter) {
-        StudentMetrics m = metrics.get(student.getStudentId());
-        if (m == null) return null;
-        Integer value = getter.apply(m);
-        return value == null || value == -999 ? null : value;
-    }
-
-    /**
-     * 剩余课次排序键
-     */
-    private static Integer remainingKey(StudentInfo student) {
-        return metricKey(student, StudentMetrics::remaining);
-    }
-
-    /**
-     * 上次反馈至今上课次数排序键
-     */
-    private static Integer feedbackKey(StudentInfo student) {
-        return metricKey(student, StudentMetrics::feedbackDays);
-    }
-
+    public static MainWindow current;
+    private static Comparator<StudentInfo> studentOrder = StudentReader.DISPLAY_ORDER;  // 排序
     private final Set<Integer> selectedIds = new LinkedHashSet<>();
     /**
-     * 学生列表容器（单一视图，不再按时段分组）
+     * 学生列表容器(单一视图，不再按时段分组)
      */
     private final JPanel listContainer = new JPanel(new BorderLayout());
     /**
-     * 两个指标列的 JLabel 引用（EDT 专用），后台算完逐行回填，不必重建整个列表
+     * 两个指标列的 JLabel 引用(EDT 专用)，后台算完逐行回填，不必重建整个列表
      */
     private final Map<Integer, JLabel> remainingLabels = new HashMap<>();
     private final Map<Integer, JLabel> feedbackLabels = new HashMap<>();
@@ -154,6 +117,35 @@ public class MainWindow extends JFrame {
     private JButton btnSettings;
     public MainWindow() {
         initUI();
+    }
+
+    private static boolean isMetricSorted() {
+        return studentOrder == BY_REMAINING_ASC || studentOrder == BY_REMAINING_DESC
+                   || studentOrder == BY_FEEDBACK_ASC || studentOrder == BY_FEEDBACK_DESC;
+    }
+
+    /**
+     * 取某个指标值作为排序键：未算完 / 获取失败(-999) / 无配置(缺值) 都返回 null(排最后)
+     */
+    private static Integer metricKey(StudentInfo student, Function<StudentMetrics, Integer> getter) {
+        StudentMetrics m = metrics.get(student.getStudentId());
+        if (m == null) return null;
+        Integer value = getter.apply(m);
+        return value == null || value == ScheduleManager.COUNT_FAILED ? null : value;
+    }
+
+    /**
+     * 剩余课次排序键
+     */
+    private static Integer remainingKey(StudentInfo student) {
+        return metricKey(student, StudentMetrics::remaining);
+    }
+
+    /**
+     * 上次反馈至今上课次数排序键
+     */
+    private static Integer feedbackKey(StudentInfo student) {
+        return metricKey(student, StudentMetrics::feedbackDays);
     }
 
     /**
@@ -181,8 +173,6 @@ public class MainWindow extends JFrame {
         return b;
     }
 
-    // ==================== 顶部按钮栏 ====================
-
     private static JLabel headerLabel(String text) {
         JLabel l = new JLabel(text, JLabel.CENTER);
         l.setFont(UiTheme.bold(13));
@@ -190,10 +180,107 @@ public class MainWindow extends JFrame {
         return l;
     }
 
+    // ==================== 顶部按钮栏 ====================
+
     private static JLabel cellLabel(String text) {
         JLabel l = new JLabel(text == null ? "" : text, JLabel.CENTER);
         l.setFont(UiTheme.plain(13));
         return l;
+    }
+
+    /**
+     * 后台计算单个学生的指标(含网络请求，勿在 EDT 调用)
+     */
+    private static StudentMetrics computeMetrics(StudentInfo student) {
+        int studentId = student.getStudentId();
+
+        Integer remaining = null;
+        StudentSchedule schedule = ScheduleManager.load(studentId);
+        if (schedule != null) {
+            remaining = ScheduleManager.remainingLessons(schedule);
+        }
+
+        Integer feedbackDays = null;
+        Long feedbackWeeks = null;
+        List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(studentId, 1);
+        if (recent != null && !recent.isEmpty()) {
+            LocalDate lastDay = TimeUtil.parseIso(recent.get(0).getDate());
+            if (lastDay != null) {
+                int day = ScheduleManager.getStudyDaysAfterDate(studentId, lastDay, false);
+
+                WeekFields wf = WeekFields.ISO; // 周一为一周起点
+                long weeksBetween = ChronoUnit.WEEKS.between(
+                    lastDay.with(wf.dayOfWeek(), 1),   // 各自所在周的周一
+                    LocalDate.now().with(wf.dayOfWeek(), 1)
+                ) - 1;
+                feedbackDays = day;
+                feedbackWeeks = weeksBetween;
+            }
+        }
+        return new StudentMetrics(remaining, feedbackDays, feedbackWeeks);
+    }
+
+    /**
+     * 两个指标单元格共有的状态绘制：计算中占位 / 无数据(缺值) / 获取失败
+     *
+     * @return true 表示已处理完，调用方无需再绘制具体值
+     */
+    private static boolean paintMetricState(JLabel label, StudentMetrics m, String emptyText,
+                                            Function<StudentMetrics, Integer> getter) {
+        if (label == null) return true;
+        resetMetricLabel(label);
+        if (m == null) {
+            label.setText(METRIC_COMPUTING);
+            label.setForeground(UiTheme.MUTED);
+            return true;
+        }
+        Integer value = getter.apply(m);
+        if (value == null) {
+            label.setText(emptyText);
+            return true;
+        }
+        if (value == ScheduleManager.COUNT_FAILED) {  // 网络/鉴权失败/被中断
+            label.setText("获取失败");
+            label.setForeground(UiTheme.DANGER);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * 剩余课次单元格：未算完显示占位符；无课时配置显示 —；≤5 红色加粗
+     */
+    private static void paintRemaining(JLabel label, StudentMetrics m) {
+        if (paintMetricState(label, m, "—", StudentMetrics::remaining)) return;
+        int remaining = m.remaining();
+        label.setText(String.valueOf(remaining));
+        if (remaining <= 5) {
+            label.setFont(UiTheme.bold(13));
+            label.setForeground(UiTheme.DANGER);
+        }
+    }
+
+    /**
+     * 上次反馈至今单元格：未算完显示占位符；无历史反馈显示 ——
+     */
+    private static void paintFeedback(JLabel label, StudentMetrics m) {
+        if (paintMetricState(label, m, "——", StudentMetrics::feedbackDays)) return;
+        label.setText(m.feedbackDays() + "次(" + m.feedbackWeeks() + "周)");
+    }
+
+    private static void resetMetricLabel(JLabel label) {
+        label.setFont(UiTheme.plain(13));
+        Color fg = UIManager.getColor("Label.foreground");
+        label.setForeground(fg == null ? Color.BLACK : fg);
+    }
+
+    // ==================== 学生表格 ====================
+
+    /**
+     * 该轮后台计算是否已过期(新一轮读取学生开始 / 任务被停止)
+     */
+    private static boolean isMetricsStale(long generation) {
+        return generation != metricsGeneration.get() || Thread.currentThread().isInterrupted();
     }
 
     private void initUI() {
@@ -246,7 +333,7 @@ public class MainWindow extends JFrame {
 
         // 让任务运行期间自动禁用顶部按钮并更新状态栏
         TaskExecutor.initGUI(this, statusLabel, btnGetToken, btnReadStudents, btnPrintStudy,
-            btnFeedback, btnStop, btnSettings);
+            btnFeedback, btnSettings);
         return bar;
     }
 
@@ -261,7 +348,7 @@ public class MainWindow extends JFrame {
             long generation = metricsGeneration.incrementAndGet();
             metrics.clear();
             StudentReader.start();
-            // 学生信息已就绪：立即渲染列表（课时/上次反馈先显示占位符）
+            // 学生信息已就绪：立即渲染列表(课时/上次反馈先显示占位符)
             SwingUtilities.invokeLater(() -> {
                 refreshAll();
                 if (StudentReader.hasStudents()) {
@@ -270,12 +357,9 @@ public class MainWindow extends JFrame {
             });
             // 课时与上次反馈涉及网络请求，放到后台逐个计算并逐行回填
             for (StudentInfo student : StudentReader.copyStudents().values()) {
-                if (generation != metricsGeneration.get() || Thread.currentThread().isInterrupted()) return;
+                if (isMetricsStale(generation)) return;
                 StudentMetrics m = computeMetrics(student);
-                if (generation != metricsGeneration.get() || Thread.currentThread().isInterrupted()) return;
-                int studentId = student.getStudentId();
-                metrics.put(studentId, m);
-                SwingUtilities.invokeLater(() -> applyStudentMetrics(studentId, m, generation));
+                if (!publishStudentMetrics(student.getStudentId(), m, generation, false)) return;
             }
             SwingUtilities.invokeLater(() -> finishMetrics(generation));
         }, "StudentReader-Thread"));
@@ -295,7 +379,7 @@ public class MainWindow extends JFrame {
             int choice = JOptionPane.showOptionDialog(this,
                 "请选择要执行的操作：", "批量生成反馈",
                 JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null,
-                new Object[]{"采集档案（生成 AI 素材）", "AI 反馈"}, null);
+                new Object[]{"采集档案(生成 AI 素材)", "AI 反馈"}, null);
             if (choice == 0) {
                 openCollectDialog();
             } else if (choice == 1) {
@@ -313,8 +397,6 @@ public class MainWindow extends JFrame {
         return false;
     }
 
-    // ==================== 学生表格 ====================
-
     /**
      * 采集档案：选择学生与日期范围
      */
@@ -322,7 +404,7 @@ public class MainWindow extends JFrame {
         StudentProfileDialog.showDialog(this, (students, dateRangeMap) -> {
             if (students.isEmpty()) return;
             StudentInfoCollector.setSelectedStudents(students);
-            // 使用同一日期范围（批量选择时通常一致）
+            // 使用同一日期范围(批量选择时通常一致)
             if (!dateRangeMap.isEmpty()) {
                 String[] range = dateRangeMap.values().iterator().next();
                 StudentInfoCollector.setStart(range[0]);
@@ -341,7 +423,7 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * 刷新中部区域：重建学生列表（单一视图，不再分组）。必须在 EDT 上调用。
+     * 刷新中部区域：重建学生列表(单一视图，不再分组)。必须在 EDT 上调用。
      */
     public void refreshAll() {
         Map<Integer, StudentInfo> students = StudentReader.copyStudents();
@@ -373,7 +455,7 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * 重建列表后恢复之前的滚动位置（等布局完成后再设置）
+     * 重建列表后恢复之前的滚动位置(等布局完成后再设置)
      */
     private void restoreScroll(int value) {
         if (value <= 0 || currentScroll == null) return;
@@ -407,11 +489,13 @@ public class MainWindow extends JFrame {
         return content;
     }
 
+    // ==================== 后台指标计算与回填 ====================
+
     /**
-     * 表头行（列宽与数据行保持一致：8 列 GridLayout）
+     * 表头行(列宽与数据行保持一致：9 列 GridLayout)
      */
     private JPanel buildHeader(List<JCheckBox> rowBoxes) {
-        JPanel header = new JPanel(new GridLayout(1, 8, 2, 0));
+        JPanel header = new JPanel(new GridLayout(1, 9, 2, 0));
         header.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, Color.DARK_GRAY));
 
         JCheckBox selectAll = new JCheckBox("全选");
@@ -430,6 +514,7 @@ public class MainWindow extends JFrame {
         header.add(headerLabel("课时安排"));
         header.add(headerLabel("学案设置"));
         header.add(headerLabel("反馈相关"));
+        header.add(headerLabel("AI学情"));
         header.add(sortableHeader("上次反馈至今(次)", BY_FEEDBACK_ASC, BY_FEEDBACK_DESC));
         return header;
     }
@@ -461,18 +546,18 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * 年级表头：点击恢复默认排序（年级为主 + 姓名为辅）
+     * 年级表头：点击恢复默认排序(年级为主 + 姓名为辅)
      */
     private JLabel defaultOrderHeader() {
-        return clickableHeader("年级", "点击恢复默认排序（年级为主 + 姓名为辅）",
+        return clickableHeader("年级", "点击恢复默认排序(年级为主 + 姓名为辅)",
             () -> studentOrder = StudentReader.DISPLAY_ORDER);
     }
 
     /**
-     * 单行：勾选框 | 姓名 | 年级 | 剩余课次 | 4 个操作按钮
+     * 单行：勾选框 | 姓名 | 年级 | 剩余课次 | 课时安排 | 学案设置 | 反馈相关 | AI学情 | 上次反馈至今
      */
     private JPanel buildStudentRow(StudentInfo student, List<JCheckBox> rowBoxes) {
-        JPanel row = new JPanel(new GridLayout(1, 8, 2, 0));
+        JPanel row = new JPanel(new GridLayout(1, 9, 2, 0));
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         row.setPreferredSize(new Dimension(600, 40));
         row.setBorder(BorderFactory.createEmptyBorder(1, 2, 1, 2));
@@ -499,7 +584,7 @@ public class MainWindow extends JFrame {
         // 第2列 年级
         row.add(cellLabel(student.getGradeValue()));
 
-        // 第3列 剩余课次（≤5 红字加粗）
+        // 第3列 剩余课次(≤5 红字加粗)
         JLabel remaining = cellLabel("");
         remainingLabels.put(studentId, remaining);
         paintRemaining(remaining, metrics.get(studentId));
@@ -509,11 +594,13 @@ public class MainWindow extends JFrame {
         JButton btnSchedule = new JButton("课时安排");
         JButton btnStudy = new JButton("学案设置");
         JButton btnFeedback = new JButton("反馈相关");
-        for (JButton b : new JButton[]{btnSchedule, btnStudy, btnFeedback}) {
+        JButton btnAiStudy = new JButton("AI学情");
+        for (JButton b : new JButton[]{btnSchedule, btnStudy, btnFeedback, btnAiStudy}) {
             b.setFont(UiTheme.plain(12));
             row.add(b);
         }
 
+        // 第8列 上次反馈至今
         JLabel countsAfterLastFeedback = cellLabel("");
         feedbackLabels.put(studentId, countsAfterLastFeedback);
         paintFeedback(countsAfterLastFeedback, metrics.get(studentId));
@@ -528,102 +615,12 @@ public class MainWindow extends JFrame {
             StudentActionDialog.showDialog(this, student);
             recalcStudentMetricsAsync(student); // 弹窗内可能修改了历史反馈
         });
+        btnAiStudy.addActionListener(e -> AiStudyDialog.showDialog(this, student));
         return row;
     }
 
-    // ==================== 后台指标计算与回填 ====================
-
     /**
-     * 后台计算单个学生的指标（含网络请求，勿在 EDT 调用）
-     */
-    private static StudentMetrics computeMetrics(StudentInfo student) {
-        int studentId = student.getStudentId();
-
-        Integer remaining = null;
-        StudentSchedule schedule = ScheduleManager.load(studentId);
-        if (schedule != null) {
-            remaining = ScheduleManager.remainingLessons(schedule);
-        }
-
-        Integer feedbackDays = null;
-        Long feedbackWeeks = null;
-        List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(studentId, 1);
-        if (recent != null && !recent.isEmpty()) {
-            LocalDate lastDay = TimeUtil.parseIso(recent.get(0).getDate());
-            if (lastDay != null) {
-                int day = ScheduleManager.getStudyDaysAfterDate(studentId, lastDay, false);
-
-                WeekFields wf = WeekFields.ISO; // 周一为一周起点
-                long weeksBetween = ChronoUnit.WEEKS.between(
-                    lastDay.with(wf.dayOfWeek(), 1),   // 各自所在周的周一
-                    LocalDate.now().with(wf.dayOfWeek(), 1)
-                ) - 1;
-                feedbackDays = day;
-                feedbackWeeks = weeksBetween;
-            }
-        }
-        return new StudentMetrics(remaining, feedbackDays, feedbackWeeks);
-    }
-
-    /**
-     * 剩余课次单元格：未算完显示占位符；无课时配置显示 —；≤5 红色加粗
-     */
-    private static void paintRemaining(JLabel label, StudentMetrics m) {
-        if (label == null) return;
-        resetMetricLabel(label);
-        if (m == null) {
-            label.setText(METRIC_COMPUTING);
-            label.setForeground(UiTheme.MUTED);
-            return;
-        }
-        if (m.remaining() == null) {
-            label.setText("—");
-            return;
-        }
-        if (m.remaining() == -999) {  // 网络/鉴权失败
-            label.setText("获取失败");
-            label.setForeground(UiTheme.DANGER);
-            return;
-        }
-        int remaining = m.remaining();
-        label.setText(String.valueOf(remaining));
-        if (remaining <= 5) {
-            label.setFont(UiTheme.bold(13));
-            label.setForeground(UiTheme.DANGER);
-        }
-    }
-
-    /**
-     * 上次反馈至今单元格：未算完显示占位符；无历史反馈显示 ——
-     */
-    private static void paintFeedback(JLabel label, StudentMetrics m) {
-        if (label == null) return;
-        resetMetricLabel(label);
-        if (m == null) {
-            label.setText(METRIC_COMPUTING);
-            label.setForeground(UiTheme.MUTED);
-            return;
-        }
-        if (m.feedbackDays() == null) {
-            label.setText("——");
-            return;
-        }
-        if (m.feedbackDays() == -999) {  // 网络/鉴权失败
-            label.setText("获取失败");
-            label.setForeground(UiTheme.DANGER);
-            return;
-        }
-        label.setText(m.feedbackDays() + "次(" + m.feedbackWeeks() + "周)");
-    }
-
-    private static void resetMetricLabel(JLabel label) {
-        label.setFont(UiTheme.plain(13));
-        Color fg = UIManager.getColor("Label.foreground");
-        label.setForeground(fg == null ? Color.BLACK : fg);
-    }
-
-    /**
-     * EDT 上回填单个学生的两个指标单元格（逐行刷新，不重建列表）
+     * EDT 上回填单个学生的两个指标单元格(逐行刷新，不重建列表)
      */
     private void applyStudentMetrics(int studentId, StudentMetrics m, long generation) {
         if (generation != metricsGeneration.get()) return;
@@ -643,27 +640,38 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * 重新计算单个学生的指标（对话框保存后调用）：保留旧值直到新值算完，再回填
+     * 后台线程：记录单个学生的指标结果并排队在 EDT 上回填。
+     *
+     * @param resortIfMetricSorted 当前按指标列排序时是否整表重排(批量计算由 finishMetrics 统一重排，传 false)
+     * @return 若本轮已过期/被中断则返回 false，调用方应停止后续计算
+     */
+    private boolean publishStudentMetrics(int studentId, StudentMetrics m, long generation, boolean resortIfMetricSorted) {
+        if (isMetricsStale(generation)) return false;
+        metrics.put(studentId, m);
+        SwingUtilities.invokeLater(() -> {
+            if (generation != metricsGeneration.get()) return;
+            applyStudentMetrics(studentId, m, generation);
+            if (resortIfMetricSorted && isMetricSorted()) refreshAll();
+        });
+        return true;
+    }
+
+    /**
+     * 重新计算单个学生的指标(对话框保存后调用)：保留旧值直到新值算完，再回填
      */
     private void recalcStudentMetricsAsync(StudentInfo student) {
         int studentId = student.getStudentId();
         long generation = metricsGeneration.get();
         Thread thread = new Thread(() -> {
             StudentMetrics m = computeMetrics(student);
-            if (generation != metricsGeneration.get() || Thread.currentThread().isInterrupted()) return;
-            metrics.put(studentId, m);
-            SwingUtilities.invokeLater(() -> {
-                if (generation != metricsGeneration.get()) return;
-                applyStudentMetrics(studentId, m, generation);
-                if (isMetricSorted()) refreshAll(); // 排序依赖指标列时需要重排
-            });
+            publishStudentMetrics(studentId, m, generation, true);
         }, "MetricsRefresh-" + studentId);
         thread.setDaemon(true);
         thread.start();
     }
 
     /**
-     * 勾选状态 -> 学生列表（按勾选顺序）
+     * 勾选状态 -> 学生列表(按勾选顺序)
      */
     private List<StudentInfo> getSelectedStudents() {
         List<StudentInfo> list = new ArrayList<>();
@@ -679,9 +687,15 @@ public class MainWindow extends JFrame {
         statusLabel.setText(String.format("共读取 %d 名学生 · 已选择 %d", total, selectedIds.size()));
     }
 
-    // ==================== 控制台日志（兼容旧调用点，不再写入界面） ====================
-
     public void log(String message) {
         LogUtil.logNecessary(message);
+    }
+
+    // ==================== 控制台日志(兼容旧调用点，不再写入界面) ====================
+
+    /**
+     * 单行指标计算结果：remaining / feedbackDays 为 null 表示无课时配置 / 无历史反馈
+     */
+    private record StudentMetrics(Integer remaining, Integer feedbackDays, Long feedbackWeeks) {
     }
 }

@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 public class NetworkUtil {
     private static final Logger log = LoggerFactory.getLogger(NetworkUtil.class);
     /**
-     * 共享的 HttpClient 实例（线程安全，可复用连接池）
+     * 共享的 HttpClient 实例(线程安全，可复用连接池)
      */
     private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
 

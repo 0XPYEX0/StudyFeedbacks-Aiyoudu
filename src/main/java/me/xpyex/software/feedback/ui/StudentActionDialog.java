@@ -28,7 +28,7 @@ import me.xpyex.software.feedback.util.TaskExecutor;
 import me.xpyex.software.feedback.util.TimeUtil;
 
 /**
- * 反馈相关弹窗（单名学生）。
+ * 反馈相关弹窗(单名学生)。
  * <p>
  * 需求明言反馈细分功能待定，此处先预留位置，并提供该学生的两个基础动作：
  * 「采集档案(AI素材)」「生成AI反馈」。后续可按需扩展。
@@ -57,7 +57,7 @@ public class StudentActionDialog extends JDialog {
         JPanel main = new JPanel(new BorderLayout(10, 10));
         main.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        JLabel hint = new JLabel("<html>反馈细化功能待扩展（已预留位置）。<br>目前支持对当前学生执行以下动作：</html>");
+        JLabel hint = new JLabel("<html>反馈细化功能待扩展(已预留位置)。<br>目前支持对当前学生执行以下动作：</html>");
         hint.setFont(UiTheme.plain(13));
         main.add(hint, BorderLayout.NORTH);
 
@@ -96,7 +96,7 @@ public class StudentActionDialog extends JDialog {
     }
 
     /**
-     * 生成该生 AI 反馈：先询问"本次特殊事件"（可留空），再带着它一并交给 AI
+     * 生成该生 AI 反馈：先询问"本次特殊事件"(可留空)，再带着它一并交给 AI
      */
     private void generateFeedback() {
         JTextArea area = new JTextArea(6, 46);
@@ -107,13 +107,13 @@ public class StudentActionDialog extends JDialog {
         scroll.setPreferredSize(new java.awt.Dimension(560, 130));
 
         int option = JOptionPane.showConfirmDialog(owner,
-            new Object[]{"本次特殊事件（可留空；填写后将作为素材一并提供给 AI，例如：学生近期状态/请假原因/临时情况）", scroll},
+            new Object[]{"本次特殊事件(可留空；填写后将作为素材一并提供给 AI，例如：学生近期状态/请假原因/临时情况)", scroll},
             "生成该生AI反馈", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (option != JOptionPane.OK_OPTION) return; // 用户取消则不执行
 
         String specialEvent = area.getText().trim();
         dispose();
-        // 留空 -> null（不附带）；否则交给任务内设置，避免任务未启动时残留
+        // 留空 -> null(不附带)；否则交给任务内设置，避免任务未启动时残留
         String finalEvent = specialEvent.isEmpty() ? null : specialEvent;
         TaskExecutor.executeTask(() -> {
             DeepSeekAnalyzer.setSpecialEvent(finalEvent);
@@ -122,7 +122,7 @@ public class StudentActionDialog extends JDialog {
     }
 
     /**
-     * 为单个学生采集档案：先询问日期范围（默认上周）
+     * 为单个学生采集档案：先询问日期范围(默认上周)
      */
     private void collectOne() {
         List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(student.getStudentId(), 1);
@@ -138,7 +138,7 @@ public class StudentActionDialog extends JDialog {
         panel.add(endField);
 
         int option = JOptionPane.showConfirmDialog(this,
-            new Object[]{"请输入采集日期范围（yyyy-MM-dd）：", panel}, "采集该生档案",
+            new Object[]{"请输入采集日期范围(yyyy-MM-dd)：", panel}, "采集该生档案",
             JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (option != JOptionPane.OK_OPTION) return;
 

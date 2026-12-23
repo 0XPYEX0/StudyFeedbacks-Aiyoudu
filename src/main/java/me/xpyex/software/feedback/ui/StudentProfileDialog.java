@@ -44,7 +44,7 @@ public class StudentProfileDialog extends BaseStudentSelectionDialog {
 
     @Override
     protected String getHintText() {
-        return "请选择要采集档案的学生，并设置采集日期范围（开始日期 - 结束日期）：";
+        return "请选择要采集档案的学生，并设置采集日期范围(开始日期 - 结束日期)：";
     }
 
     @Override
@@ -54,7 +54,7 @@ public class StudentProfileDialog extends BaseStudentSelectionDialog {
 
     @Override
     protected void addExtraColumns(GridBagConstraints gbc, int row, StudentInfo student, JPanel studentPanel) {
-        // 右侧：日期范围输入框（开始日期 - 结束日期）
+        // 右侧：日期范围输入框(开始日期 - 结束日期)
         gbc.gridx = 2;
         gbc.weightx = 0;
         gbc.fill = GridBagConstraints.NONE;
@@ -122,7 +122,7 @@ public class StudentProfileDialog extends BaseStudentSelectionDialog {
         panel.add(new JLabel("至"));
         panel.add(endInput);
 
-        Object[] message = {"请输入日期范围（格式：yyyy-MM-dd）：", panel};
+        Object[] message = {"请输入日期范围(格式：yyyy-MM-dd)：", panel};
 
         int option = JOptionPane.showConfirmDialog(this, message, "批量设置日期范围",
             JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
@@ -131,7 +131,7 @@ public class StudentProfileDialog extends BaseStudentSelectionDialog {
             String startStr = startInput.getText().trim();
             String endStr = endInput.getText().trim();
             if (TimeUtil.parseIso(startStr) == null || TimeUtil.parseIso(endStr) == null) {
-                UiUtil.error(this, "日期格式错误！请使用 yyyy-MM-dd 格式（例如：2024-01-15）");
+                UiUtil.error(this, "日期格式错误！请使用 yyyy-MM-dd 格式(例如：2024-01-15)");
                 return;
             }
 

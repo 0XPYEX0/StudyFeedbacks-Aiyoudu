@@ -51,7 +51,7 @@ public class TokenGetter {
      * 会与主命令循环的 {@code in.hasNext()} 竞争并抢走用户的输入。
      *
      * @param in 主命令循环使用的 Scanner，复用它可以避免并发读取 System.in
-     * @return true 表示继续重新登录（旧 Token 已清除）；false 表示保留当前 Token
+     * @return true 表示继续重新登录(旧 Token 已清除)；false 表示保留当前 Token
      */
     public static boolean confirmOverwriteFromCli(Scanner in) {
         if (!AiyouduUtil.hasToken()) {
@@ -75,7 +75,7 @@ public class TokenGetter {
     }
 
     /**
-     * 窗口模式下弹窗询问是否覆盖已有 Token；非窗口模式不做询问（命令行由 {@link #confirmOverwriteFromCli} 处理）。
+     * 窗口模式下弹窗询问是否覆盖已有 Token；非窗口模式不做询问(命令行由 {@link #confirmOverwriteFromCli} 处理)。
      */
     private static boolean confirmOverwriteInGui() {
         if (MainWindow.current == null) {

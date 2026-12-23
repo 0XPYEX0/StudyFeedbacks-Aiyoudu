@@ -49,8 +49,8 @@ public class LogUtil {
     }
 
     /**
-     * 关键日志：统一输出到控制台（slf4j），不再镜像到任何 GUI 区域。
-     * 支持 SLF4J 的 {} 占位符风格，也兼容 MessageFormat 的 {0} 风格（自动转换）。
+     * 关键日志：统一输出到控制台(slf4j)，不再镜像到任何 GUI 区域。
+     * 支持 SLF4J 的 {} 占位符风格，也兼容 MessageFormat 的 {0} 风格(自动转换)。
      */
     public static void logNecessary(String msg, Object... objects) {
         if (objects != null && objects.length > 0 && msg.contains("{0}")) {

@@ -22,11 +22,11 @@ import org.slf4j.LoggerFactory;
 @ExtensionMethod(AiyouduUtil.class)
 /*
   学生信息读取器
-  负责从系统读取所有有效学生（有 group 值）并保存在静态 Map 中
+  负责从系统读取所有有效学生(有 group 值)并保存在静态 Map 中
  */
 public class StudentReader {
     /**
-     * 学生展示顺序：先按年级，再按姓名（空姓名排最后）
+     * 学生展示顺序：先按年级，再按姓名(空姓名排最后)
      */
     public static final Comparator<StudentInfo> DISPLAY_ORDER =
         Comparator.comparingInt(StudentInfo::getGrade)
@@ -97,7 +97,7 @@ public class StudentReader {
     /**
      * 获取所有已保存的学生
      *
-     * @return 学生 Map（只读视图）
+     * @return 学生 Map(只读视图)
      */
     public static Map<Integer, StudentInfo> copyStudents() {
         return Map.copyOf(studentMap);
@@ -132,7 +132,7 @@ public class StudentReader {
     }
 
     /**
-     * 更新内存中的学生信息（用修改后的对象替换旧记录），供「修改信息」成功后刷新使用
+     * 更新内存中的学生信息(用修改后的对象替换旧记录)，供「修改信息」成功后刷新使用
      *
      * @param student 修改后的学生信息
      */

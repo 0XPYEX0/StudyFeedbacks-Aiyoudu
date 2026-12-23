@@ -33,14 +33,14 @@ public class TimeUtil {
     }
 
     /**
-     * 上周一（yyyy-MM-dd）
+     * 上周一(yyyy-MM-dd)
      */
     public static String lastWeekStartIso() {
         return LocalDate.now().minusWeeks(1).with(DayOfWeek.MONDAY).format(ISO);
     }
 
     /**
-     * 上周日（yyyy-MM-dd）
+     * 上周日(yyyy-MM-dd)
      */
     public static String lastWeekEndIso() {
         return LocalDate.now().minusWeeks(1).with(DayOfWeek.SUNDAY).format(ISO);

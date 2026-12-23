@@ -19,7 +19,7 @@ public class ConfigManager {
     /**
      * 加载配置文件并返回 JsonObject
      *
-     * @param configName 配置文件名（不含扩展名），如 "print" 表示 config/print.json
+     * @param configName 配置文件名(不含扩展名)，如 "print" 表示 config/print.json
      * @return JsonObject，如果文件不存在或解析失败则返回空的 JsonObject
      */
     public static JsonObject loadConfig(String configName) {
@@ -48,7 +48,7 @@ public class ConfigManager {
     /**
      * 保存配置到文件
      *
-     * @param configName 配置文件名（不含扩展名），如 "print" 表示 config/print.json
+     * @param configName 配置文件名(不含扩展名)，如 "print" 表示 config/print.json
      * @param configData 要保存的 JsonObject
      * @return 是否保存成功
      */

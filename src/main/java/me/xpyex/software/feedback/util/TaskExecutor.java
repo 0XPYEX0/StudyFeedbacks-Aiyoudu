@@ -18,13 +18,13 @@ public class TaskExecutor {
     private static final AtomicBoolean isRunning = new AtomicBoolean(false);
     @Getter
     private static Thread currentTaskThread = null;
-    // GUI相关（可选）
+    // GUI相关(可选)
     private static JFrame guiFrame = null;
     private static JLabel statusLabel = null;
     private static JButton[] guiButtons = null;
 
     /**
-     * 初始化GUI组件（仅在GUI模式下调用）
+     * 初始化GUI组件(仅在GUI模式下调用)
      */
     public static void initGUI(JFrame frame, JLabel status, JButton... buttons) {
         guiFrame = frame;
@@ -33,11 +33,11 @@ public class TaskExecutor {
     }
 
     /**
-     * 在独立线程中执行任务（自动适配CLI/GUI模式）
+     * 在独立线程中执行任务(自动适配CLI/GUI模式)
      *
      * @param task       要执行的任务
      * @param threadName 线程名称
-     * @return 如果任务无法启动（已有任务运行），返回错误信息；成功启动返回null
+     * @return 如果任务无法启动(已有任务运行)，返回错误信息；成功启动返回null
      */
     public static String executeTask(Runnable task, String threadName) {
         if (isRunning.get()) {
@@ -115,7 +115,7 @@ public class TaskExecutor {
     }
 
     /**
-     * 更新状态（自动适配CLI/GUI）
+     * 更新状态(自动适配CLI/GUI)
      */
     public static void updateStatus(String status) {
         if (guiFrame != null && statusLabel != null) {
@@ -126,7 +126,7 @@ public class TaskExecutor {
     }
 
     /**
-     * 设置按钮启用状态（仅GUI模式）
+     * 设置按钮启用状态(仅GUI模式)
      */
     private static void setButtonsEnabled(boolean enabled) {
         if (guiButtons != null) {
@@ -139,7 +139,7 @@ public class TaskExecutor {
     }
 
     /**
-     * 记录日志（自动适配CLI/GUI）
+     * 记录日志(自动适配CLI/GUI)
      */
     public static void log(String message) {
         if (guiFrame != null) {
@@ -155,7 +155,7 @@ public class TaskExecutor {
     }
 
     /**
-     * 记录错误日志（自动适配CLI/GUI）
+     * 记录错误日志(自动适配CLI/GUI)
      */
     public static void logError(String message) {
         if (guiFrame != null) {

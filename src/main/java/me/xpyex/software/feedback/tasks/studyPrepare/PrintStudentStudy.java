@@ -38,13 +38,13 @@ import org.slf4j.LoggerFactory;
 /**
  * 学生批量打印学案任务。
  * <p>
- * 打印篇数以每个学生的「学案设置」为准（data/study/{姓名}_{studentId}.json），
+ * 打印篇数以每个学生的「学案设置」为准(data/study/{姓名}_{studentId}.json)，
  * 不再读取全局 config/print.json。单生流程：
  * <ol>
- *     <li>若为按日结算卡且有剩余天数，先退掉剩余天数（沿用）</li>
+ *     <li>若为按日结算卡且有剩余天数，先退掉剩余天数(沿用)</li>
  *     <li>按月续费一个月</li>
  *     <li>临时把班级改为分组名以便学案上突出 → 按题型分类打印，同题型 PrintMerge 合并出 PDF → 恢复原班级</li>
- *     <li>根据学案设置里的 refundMonth 决定是否回收（退掉）刚续的月卡</li>
+ *     <li>根据学案设置里的 refundMonth 决定是否回收(退掉)刚续的月卡</li>
  * </ol>
  */
 @ExtensionMethod(AiyouduUtil.class)
@@ -63,14 +63,14 @@ public class PrintStudentStudy {
     private static Map<Integer, String> printFailReasons = new ConcurrentHashMap<>();  // 学生ID, 失败原因
 
     /**
-     * 启动批量处理流程（处理全部在读学生）
+     * 启动批量处理流程(处理全部在读学生)
      */
     public static void start() {
         startWithStudents(null);
     }
 
     /**
-     * 启动批量处理流程（支持 GUI 选中学生）
+     * 启动批量处理流程(支持 GUI 选中学生)
      *
      * @param students GUI 选中的学生列表，为 null 则处理所有学生
      */
@@ -126,7 +126,7 @@ public class PrintStudentStudy {
 
             StudyConfig config = StudyConfigManager.load(student);
             if (config == null) {
-                log.info("  ✗ 该生未设置学案，跳过（请先在「学案设置」中配置题型篇数）");
+                log.info("  ✗ 该生未设置学案，跳过(请先在「学案设置」中配置题型篇数)");
                 noConfig++;
                 continue;
             }
@@ -163,15 +163,15 @@ public class PrintStudentStudy {
 
     private static void processStudent(StudentInfo student, StudyConfig config) {
         log.info("  学案设置：{}", config.getTypeCountMap());
-        log.info("  打印后退费（回收月卡）：{}", config.isRefundMonth());
+        log.info("  打印后退费(回收月卡)：{}", config.isRefundMonth());
 
-        // 步骤 1: 按日结算卡有剩余天数先退费（沿用）
+        // 步骤 1: 按日结算卡有剩余天数先退费(沿用)
         handleCardTypeAndRefund(student);
 
         // 步骤 2: 按月续费
         rechargeOneMonth(student);
 
-        // 步骤 3: 临时把班级改为组名以便学案上突出，打印后恢复（沿用既有逻辑：同步月卡类型与计费方式）
+        // 步骤 3: 临时把班级改为组名以便学案上突出，打印后恢复(沿用既有逻辑：同步月卡类型与计费方式)
         String originClassName = student.getClassName();
         try {
             updateAndLog("临时修改班级为分组名",
@@ -190,7 +190,7 @@ public class PrintStudentStudy {
         if (config.isRefundMonth()) {
             refundRechargedDays(student);
         } else {
-            log.info("  √ 学案设置为不退费，保留该生月卡（真实续费一个月）");
+            log.info("  √ 学案设置为不退费，保留该生月卡(真实续费一个月)");
         }
     }
 
@@ -211,7 +211,7 @@ public class PrintStudentStudy {
         Set<AYDResponse> pdfToMerge = new HashSet<>();
         config.getTypeCountMap().forEach((typeName, count) -> {
             if (count == null || count <= 0) {
-                log.debug("  跳过题型 {}（篇数 {}）", typeName, count);
+                log.debug("  跳过题型 {}(篇数 {})", typeName, count);
                 return;
             }
 
@@ -236,7 +236,7 @@ public class PrintStudentStudy {
             } else {
                 log.info("  → 按题型打印：{} × {} 篇", typeName, count);
 
-                // 生成该题型的打印学案（每份最多 2 篇）
+                // 生成该题型的打印学案(每份最多 2 篇)
                 int fullCopies = count / perCopy;
                 int remainder = count % perCopy;
                 for (int i = 0; i < fullCopies; i++) {
@@ -249,7 +249,7 @@ public class PrintStudentStudy {
                 // 汇总该题型刚生成的学案，PrintMerge 合并下载
                 Set<String> printLinks = queryPrintUrls(student, type, count);
                 if (printLinks.isEmpty()) {
-                    log.warn("  ! 未获取到题型 {} 的打印学案（可能未生成纸质版），跳过合并下载", typeName);
+                    log.warn("  ! 未获取到题型 {} 的打印学案(可能未生成纸质版)，跳过合并下载", typeName);
                     return;
                 }
                 singleTypeFinalUrl = PrintStudy.MergeStudySplit.of()
@@ -292,7 +292,7 @@ public class PrintStudentStudy {
     }
 
     /**
-     * 发送一次打印学案请求（该题型的x"份"）
+     * 发送一次打印学案请求(该题型的x"份")
      */
     private static AYDResponse printCopy(StudentInfo student, int articleNum, int printNum, PrintingStudyType type) {
         PrintStudy printPacket = PrintStudy.of()
@@ -305,7 +305,7 @@ public class PrintStudentStudy {
         AYDResponse response = printPacket.sendToUrl();
         TimeUtil.sleep(500);
         if (response != null && response.isSuccess()) {
-            log.info("  √ 已生成学案 {} 份（每份 {} 篇）", printNum, articleNum);
+            log.info("  √ 已生成学案 {} 份(每份 {} 篇)", printNum, articleNum);
             return response;
         } else {
             log.warn("  ! 打印请求失败：{}", response == null ? "无响应" : response.getMessage());
@@ -314,7 +314,7 @@ public class PrintStudentStudy {
     }
 
     /**
-     * 拉取某学生某题型待反馈的学案 printUrl（用于合并）
+     * 拉取某学生某题型待反馈的学案 printUrl(用于合并)
      */
     private static Set<String> queryPrintUrls(StudentInfo student, PrintingStudyType type, int amount) {
         try {
@@ -378,7 +378,7 @@ public class PrintStudentStudy {
             }
             TimeUtil.sleep(1000);
         } else {
-            log.debug("  - 无需预退费（卡类型：{}，剩余天数：{}）", cardType, expireDay);
+            log.debug("  - 无需预退费(卡类型：{}，剩余天数：{})", cardType, expireDay);
         }
     }
 
@@ -397,16 +397,16 @@ public class PrintStudentStudy {
     }
 
     /**
-     * 回收刚续的月卡（退费一个月）
+     * 回收刚续的月卡(退费一个月)
      */
     private static void refundRechargedDays(StudentInfo student) {
-        log.info("  → 正在回收月卡（退掉刚续的一个月）...");
+        log.info("  → 正在回收月卡(退掉刚续的一个月)...");
         RecoverMonth recover = RecoverMonth.of()
                                    .setStudentId(student.getStudentId())
                                    .setMonth(1);
         AYDResponse response = recover.sendToUrl();
         if (response != null && response.isSuccess()) {
-            log.info("  √ 回收月卡请求已发送（1 个月）");
+            log.info("  √ 回收月卡请求已发送(1 个月)");
         } else {
             log.error("  ✗ 回收月卡请求失败");
         }

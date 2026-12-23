@@ -1,13 +1,12 @@
 package me.xpyex.software.feedback.feedback;
 
-import com.google.gson.JsonObject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import me.xpyex.software.feedback.data.StudentFeedbackHistory;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
-import me.xpyex.software.feedback.util.ConfigManager;
+import me.xpyex.software.feedback.util.AiConfigManager;
 import me.xpyex.software.feedback.util.StudentFileStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,18 +22,6 @@ public class FeedbackHistoryManager {
      * 历史反馈存储目录
      */
     public static final String DIR = "data/feedback/";
-    /**
-     * 全局配置文件名（不含扩展名）：config/ai.json
-     */
-    public static final String GLOBAL_CONFIG = "ai";
-    /**
-     * 全局配置中的字段名
-     */
-    public static final String GLOBAL_KEY = "historyCount";
-    /**
-     * 默认合并条数
-     */
-    public static final int DEFAULT_COUNT = 3;
     private static final Logger log = LoggerFactory.getLogger(FeedbackHistoryManager.class.getSimpleName());
     private static final StudentFileStore STORE = StudentFileStore.of(DIR, "");
 
@@ -53,7 +40,7 @@ public class FeedbackHistoryManager {
     }
 
     /**
-     * 读取某学生的历史反馈；无文件返回 null（不自动建空文件）
+     * 读取某学生的历史反馈；无文件返回 null(不自动建空文件)
      */
     public static StudentFeedbackHistory load(StudentInfo student) {
         if (student == null) return null;
@@ -61,7 +48,7 @@ public class FeedbackHistoryManager {
     }
 
     /**
-     * 按学生 ID 读取（精确文件名 → 目录后缀兜底）；无文件返回 null
+     * 按学生 ID 读取(精确文件名 → 目录后缀兜底)；无文件返回 null
      */
     public static StudentFeedbackHistory loadByStudentId(int studentId) {
         File file = STORE.locate(studentId);
@@ -69,7 +56,7 @@ public class FeedbackHistoryManager {
     }
 
     /**
-     * 读取或返回空历史（studentId 已设，realName 未知）
+     * 读取或返回空历史(studentId 已设，realName 未知)
      */
     private static StudentFeedbackHistory loadOrEmpty(int studentId) {
         StudentFeedbackHistory history = loadByStudentId(studentId);
@@ -115,7 +102,7 @@ public class FeedbackHistoryManager {
     }
 
     /**
-     * 删除指定下标的记录（下标基于按日期升序后的列表），并保存
+     * 删除指定下标的记录(下标基于按日期升序后的列表)，并保存
      */
     public static boolean deleteAt(StudentInfo student, int index) {
         if (student == null || index < 0) return false;
@@ -127,7 +114,7 @@ public class FeedbackHistoryManager {
     }
 
     /**
-     * 取最近 n 条（按日期从新到旧），n <= 0 时返回空
+     * 取最近 n 条(按日期从新到旧)，n <= 0 时返回空
      */
     public static List<StudentFeedbackHistory.Record> recent(int studentId, int n) {
         StudentFeedbackHistory history = loadByStudentId(studentId);
@@ -138,7 +125,7 @@ public class FeedbackHistoryManager {
     }
 
     /**
-     * 把最近若干条历史反馈拼成可读块（带日期），供合并进 AI 文本
+     * 把最近若干条历史反馈拼成可读块(带日期)，供合并进 AI 文本
      */
     public static String recentBlock(int studentId, int n) {
         List<StudentFeedbackHistory.Record> recent = recent(studentId, n);
@@ -158,24 +145,15 @@ public class FeedbackHistoryManager {
      * 读取全局"最近 N 条"设置；未配置时用默认值
      */
     public static int getGlobalCount() {
-        JsonObject cfg = ConfigManager.loadConfig(GLOBAL_CONFIG);
-        if (cfg.has(GLOBAL_KEY)) {
-            try {
-                return Math.max(0, cfg.get(GLOBAL_KEY).getAsInt());
-            } catch (Exception e) {
-                log.error("解析全局历史条数失败：", e);
-            }
-        }
-        return DEFAULT_COUNT;
+        return AiConfigManager.get().getHistoryCount();
     }
 
     /**
      * 保存全局"最近 N 条"设置到 config/ai.json
      */
     public static void setGlobalCount(int n) {
-        JsonObject cfg = new JsonObject();
-        cfg.addProperty(GLOBAL_KEY, Math.max(0, n));
-        ConfigManager.saveConfig(GLOBAL_CONFIG, cfg);
-        log.info("已保存全局设置：合并最近 {} 条历史反馈", Math.max(0, n));
+        AiConfigManager.get().setHistoryCount(n);
+        AiConfigManager.save();
+        log.info("已保存全局设置：合并最近 {} 条历史反馈", AiConfigManager.get().getHistoryCount());
     }
 }

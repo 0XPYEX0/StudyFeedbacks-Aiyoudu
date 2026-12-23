@@ -27,7 +27,7 @@ import me.xpyex.software.feedback.util.TimeUtil;
 
 /**
  * 填入历史反馈弹窗：把曾经真正交给该学生的反馈文本粘贴进来，仅保存。
- * 发送给 AI 生成新反馈时会取最近 N 条（全局自定义）一并参考。
+ * 发送给 AI 生成新反馈时会取最近 N 条(全局自定义)一并参考。
  */
 public class FeedbackHistoryDialog extends JDialog {
     private final StudentInfo student;
@@ -52,7 +52,7 @@ public class FeedbackHistoryDialog extends JDialog {
         main.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
 
         JLabel hint = new JLabel("<html>将每次真正交给该学生的历史反馈粘贴到下方并「追加保存」。"
-                                     + "<br>生成 AI 反馈时，程序会取最近若干条（可在主界面「偏好设置」调整条数）一并合并给 AI 参考。</html>");
+                                     + "<br>生成 AI 反馈时，程序会取最近若干条(可在主界面「偏好设置」调整条数)一并合并给 AI 参考。</html>");
         hint.setFont(UiTheme.plain(12));
         main.add(hint, BorderLayout.NORTH);
 
@@ -63,11 +63,11 @@ public class FeedbackHistoryDialog extends JDialog {
     }
 
     /**
-     * 历史记录列表（可查看全文 / 删除）
+     * 历史记录列表(可查看全文 / 删除)
      */
     private JPanel buildHistoryList() {
         JPanel wrap = new JPanel(new BorderLayout());
-        JLabel title = new JLabel("已保存的历史反馈（按日期从旧到新）");
+        JLabel title = new JLabel("已保存的历史反馈(按日期从旧到新)");
         title.setFont(UiTheme.bold(13));
         wrap.add(title, BorderLayout.NORTH);
 
@@ -86,7 +86,7 @@ public class FeedbackHistoryDialog extends JDialog {
         List<StudentFeedbackHistory.Record> records =
             history == null ? List.of() : history.getRecords();
         if (records.isEmpty()) {
-            recordsPanel.add(new JLabel("（暂无历史反馈）"));
+            recordsPanel.add(new JLabel("(暂无历史反馈)"));
         } else {
             for (int i = 0; i < records.size(); i++) {
                 recordsPanel.add(buildRecordRow(i, records.get(i)));

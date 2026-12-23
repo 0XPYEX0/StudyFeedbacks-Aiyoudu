@@ -23,7 +23,7 @@ public class AiyouduUtil {
     }
 
     /**
-     * 清除当前登录状态（Token 及旧会话 Cookie），用于用户确认“覆盖 Token”后重新登录
+     * 清除当前登录状态(Token 及旧会话 Cookie)，用于用户确认“覆盖 Token”后重新登录
      */
     public static void clearToken() {
         token = null;
@@ -59,7 +59,7 @@ public class AiyouduUtil {
      *
      * @param method  请求方法：GET / POST / PUT
      * @param apiUrl  API URL
-     * @param content 请求体内容（JSON 格式），GET 传 null
+     * @param content 请求体内容(JSON 格式)，GET 传 null
      * @return 响应结果
      */
     private static String accessUrlWithToken(String method, String apiUrl, String content) {
@@ -106,7 +106,7 @@ public class AiyouduUtil {
             log.info("Token Header Key: {}", "Authorization");
         }
 
-        // 构建 Cookie 字符串（如果有保存的 cookies）
+        // 构建 Cookie 字符串(如果有保存的 cookies)
         StringBuilder cookieHeader = new StringBuilder();
         if (!savedCookies.isEmpty()) {
             savedCookies.forEach((key, value) ->
@@ -124,7 +124,7 @@ public class AiyouduUtil {
                                                  .header("Accept", "application/json, text/plain, */*")
                                                  .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0");
 
-        // 添加 Cookie（如果有）
+        // 添加 Cookie(如果有)
         if (!savedCookies.isEmpty()) {
             requestBuilder.header("Cookie", cookieHeader.toString());
         }
@@ -146,7 +146,7 @@ public class AiyouduUtil {
             boolean loginSuccess = loginUtil.waitForManualLogin();
 
             if (loginSuccess) {
-                // 4. 获取 Token（多种方式）
+                // 4. 获取 Token(多种方式)
                 String tokenFromStorage = loginUtil.getToken();
 
                 if (tokenFromStorage != null) {
