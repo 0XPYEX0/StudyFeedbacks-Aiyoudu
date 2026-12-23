@@ -240,6 +240,9 @@ public class DeepSeekAnalyzer {
                 }
 
             } catch (Exception e) {
+                if (e instanceof InterruptedException) {
+                    log.error("分析任务已中断");
+                }
                 log.error("  分析文件 {} 时发生错误：", data.relativePath, e);
             }
 

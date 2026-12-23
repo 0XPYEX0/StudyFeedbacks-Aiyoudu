@@ -193,7 +193,7 @@ public class StudentInfoCollector {
                 }
 
                 // 保存信息到文件
-                saveStudentInfoToFile(student, finishedTask, start, end);
+                saveStudentInfoToFile(student, finishedTask);
 
                 log.info("  √ 学生 {} 信息采集完成", student.getRealName());
 
@@ -228,11 +228,8 @@ public class StudentInfoCollector {
      *
      * @param studentInfo  学生详细信息
      * @param finishedTask 上周周报
-     * @param startDate    开始日期
-     * @param endDate      结束日期
      */
-    private static void saveStudentInfoToFile(StudentInfo studentInfo, FinishedTaskPanel finishedTask,
-                                              String startDate, String endDate) {
+    private static void saveStudentInfoToFile(StudentInfo studentInfo, FinishedTaskPanel finishedTask) {
         try {
             // 创建文件夹：学生名+ID
             String realName = studentInfo.getRealName();
@@ -245,59 +242,11 @@ public class StudentInfoCollector {
             }
 
             // 文件名：日期.json
-            String fileName = studentInfo.getRealName() + startDate + "-" + endDate + ".txt";
+            String fileName = studentInfo.getRealName() + finishedTask.getStartDate() + "-" + finishedTask.getEndDate() + ".txt";
             File outputFile = new File(studentFolder, fileName);
 
             // 构建完整的 JSON 数据
-            // 有姓名前提下，这里只写名字，不写姓
-            String content = defInfo.replace("{$name}", realName.length() < 3 ? realName : realName.substring(realName.length() - 2))
-                                 .replace("{$start}", startDate.substring(5).replace("-", "."))
-                                 .replace("{$end}", endDate.substring(5).replace("-", "."))
-                                 .replace("{$vocabularyStart}", "" + studentInfo.getDataInfo().getVocabularyStart())
-                                 .replace("{$vocabulary}", "" + studentInfo.getDataInfo().getVocabulary())
-                                 .replace("{$studyWord}", "" + finishedTask.getStudyWord())
-                                 .replace("{$checkWord}", "" + finishedTask.getCheckWord())
-                                 .replace("{$increaseWord}", "" + finishedTask.getIncreaseWord())
-                                 .replace("{$reviewWord}", "" + finishedTask.getReviewWord())
-                                 .replace("{$phraseStart}", studentInfo.getDataInfo().getPhraseStart() + "")
-                                 .replace("{$phraseNum}", studentInfo.getDataInfo().getPhraseNum() + "")
-                                 .replace("{$studyPhrase}", finishedTask.getStudyPhrase() + "")
-                                 .replace("{$checkPhrase}", finishedTask.getCheckPhrase() + "")
-                                 .replace("{$increasePhrase}", finishedTask.getIncreasePhrase() + "")
-                                 .replace("{$readAbilityStart}", (studentInfo.getDataInfo().getReadingAbility() - studentInfo.getDataInfo().getReadingAbilityAdd()) + "")
-                                 .replace("{$readAbility}", studentInfo.getDataInfo().getReadingAbility() + "");
-
-            ArrayList<SinglePanel> tasks = new ArrayList<>();
-            finishedTask.getWordAndReadList().forEach(panel -> taskFilter(panel, tasks));
-            finishedTask.getListeningAndList().forEach(panel -> taskFilter(panel, tasks));
-            if (finishedTask.getIncreasePhrase() > 0 && finishedTask.getPhraseQuestion() > 0 && finishedTask.getPhraseQuestionRate() > 0) {
-                content += panelInfo.replace("{$icon}", "📖")
-                               .replace("{$task}", "短语学习")
-                               .replace("{$amount}", finishedTask.getPhraseQuestion() + "")
-                               .replace("{$rate}", finishedTask.getPhraseQuestionRate() + "");
-            }
-
-            for (int i = 0; i < icons.length && i < tasks.size(); i++) {
-                SinglePanel singlePanel = tasks.get(i);
-                String panel = panelInfo.replace("{$icon}", icons[i])
-                                   .replace("{$task}", singlePanel.getTitle())
-                                   .replace("{$amount}", singlePanel.getAmount())
-                                   .replace("{$rate}", singlePanel.getRate().replace("正确率", ""));
-                PrintingStudyType studyType = PrintingStudyType.getStudyTypeByName(singlePanel.getTitle());
-                if (studyType != null) {
-                    int averageDifficulty = StudyContentsUtil.getAverageDifficulty(
-                        studentInfo.getStudentId(),
-                        singlePanel.getTitle().contains("纸面") ? PrintingFinishedType.FINISHED_PAPER : PrintingFinishedType.FINISHED_ONLINE,
-                        studyType,
-                        Integer.parseInt(singlePanel.getAmount().replaceAll("[^0-9]", ""))  //替换所有非数字的内容为空
-                    );
-                    panel += "     平均难度: " + averageDifficulty + "\n";
-                }
-                if (singlePanel.getTitle().contains("口语")) {
-                    panel = panel.replace("平均正确率", "平均得分");
-                }
-                content += panel;
-            }
+            String content = getStudentStudyReport(studentInfo, finishedTask, realName);
 
             // 写入文件
             Files.writeString(outputFile.toPath(), content);
@@ -307,6 +256,59 @@ public class StudentInfoCollector {
         } catch (IOException e) {
             log.error("  保存文件失败：", e);
         }
+    }
+
+    private static String getStudentStudyReport(StudentInfo studentInfo, FinishedTaskPanel finishedTask, String realName) {
+        // 有姓名前提下，这里只写名字，不写姓
+        String content = defInfo.replace("{$name}", realName.length() < 3 ? realName : realName.substring(realName.length() - 2))
+                             .replace("{$start}", finishedTask.getStartDate().substring(5).replace("-", "."))
+                             .replace("{$end}", finishedTask.getEndDate().substring(5).replace("-", "."))
+                             .replace("{$vocabularyStart}", "" + studentInfo.getDataInfo().getVocabularyStart())
+                             .replace("{$vocabulary}", "" + studentInfo.getDataInfo().getVocabulary())
+                             .replace("{$studyWord}", "" + finishedTask.getStudyWord())
+                             .replace("{$checkWord}", "" + finishedTask.getCheckWord())
+                             .replace("{$increaseWord}", "" + finishedTask.getIncreaseWord())
+                             .replace("{$reviewWord}", "" + finishedTask.getReviewWord())
+                             .replace("{$phraseStart}", studentInfo.getDataInfo().getPhraseStart() + "")
+                             .replace("{$phraseNum}", studentInfo.getDataInfo().getPhraseNum() + "")
+                             .replace("{$studyPhrase}", finishedTask.getStudyPhrase() + "")
+                             .replace("{$checkPhrase}", finishedTask.getCheckPhrase() + "")
+                             .replace("{$increasePhrase}", finishedTask.getIncreasePhrase() + "")
+                             .replace("{$readAbilityStart}", (studentInfo.getDataInfo().getReadingAbility() - studentInfo.getDataInfo().getReadingAbilityAdd()) + "")
+                             .replace("{$readAbility}", studentInfo.getDataInfo().getReadingAbility() + "");
+
+        ArrayList<SinglePanel> tasks = new ArrayList<>();
+        finishedTask.getWordAndReadList().forEach(panel -> taskFilter(panel, tasks));
+        finishedTask.getListeningAndList().forEach(panel -> taskFilter(panel, tasks));
+        if (finishedTask.getIncreasePhrase() > 0 && finishedTask.getPhraseQuestion() > 0 && finishedTask.getPhraseQuestionRate() > 0) {
+            content += panelInfo.replace("{$icon}", "📖")
+                           .replace("{$task}", "短语学习")
+                           .replace("{$amount}", finishedTask.getPhraseQuestion() + "")
+                           .replace("{$rate}", finishedTask.getPhraseQuestionRate() + "");
+        }
+
+        for (int i = 0; i < icons.length && i < tasks.size(); i++) {
+            SinglePanel singlePanel = tasks.get(i);
+            String panel = panelInfo.replace("{$icon}", icons[i])
+                               .replace("{$task}", singlePanel.getTitle())
+                               .replace("{$amount}", singlePanel.getAmount())
+                               .replace("{$rate}", singlePanel.getRate().replace("正确率", ""));
+            PrintingStudyType studyType = PrintingStudyType.getStudyTypeByName(singlePanel.getTitle());
+            if (studyType != null) {
+                int averageDifficulty = StudyContentsUtil.getAverageDifficulty(
+                    studentInfo.getStudentId(),
+                    singlePanel.getTitle().contains("纸面") ? PrintingFinishedType.FINISHED_PAPER : PrintingFinishedType.FINISHED_ONLINE,
+                    studyType,
+                    Integer.parseInt(singlePanel.getAmount().replaceAll("[^0-9]", ""))  //替换所有非数字的内容为空
+                );
+                panel += "     平均难度: " + averageDifficulty + "\n";
+            }
+            if (singlePanel.getTitle().contains("口语")) {
+                panel = panel.replace("平均正确率", "平均得分");
+            }
+            content += panel;
+        }
+        return content;
     }
 
     private static void taskFilter(SinglePanel panel, ArrayList<SinglePanel> tasks) {
@@ -338,11 +340,11 @@ public class StudentInfoCollector {
         }
     }
 
-    public static FinishedTaskPanel getStudentFinished(int id, String startTime, String endTime) {
+    public static FinishedTaskPanel getStudentFinished(int id, String startDate, String endDate) {
         String apiUrl = getProfileDateUrl
                             .replace("{$id}", "" + id)
-                            .replace("{$start}", startTime)
-                            .replace("{$end}", endTime);
+                            .replace("{$start}", startDate)
+                            .replace("{$end}", endDate);
         AYDResponse body = GsonUtil.parseObj(AiyouduUtil.getUrlWithToken(apiUrl), AYDResponse.class);
         if (body.isSuccess()) {
             return GsonUtil.getGson().fromJson(body.getDataAsJsonObject().getAsJsonObject("myDataInfo"), FinishedTaskPanel.class)
@@ -350,14 +352,15 @@ public class StudentInfoCollector {
                                                .getAsJsonArray("wordAndReadList").asList()
                                                .stream()
                                                .map(e -> GsonUtil.getGson().fromJson(e, SinglePanel.class))
-                                               .toList()
-                       ).setListeningAndList(body.getDataAsJsonObject()
-                                                 .getAsJsonArray("listeningAndList")
-                                                 .asList()
-                                                 .stream()
-                                                 .map(e -> GsonUtil.getGson().fromJson(e, SinglePanel.class))
-                                                 .toList()
-                );
+                                               .toList())
+                       .setListeningAndList(body.getDataAsJsonObject()
+                                                .getAsJsonArray("listeningAndList")
+                                                .asList()
+                                                .stream()
+                                                .map(e -> GsonUtil.getGson().fromJson(e, SinglePanel.class))
+                                                .toList())
+                       .setStartDate(startDate)
+                       .setEndDate(endDate);
         }
         return null;
     }

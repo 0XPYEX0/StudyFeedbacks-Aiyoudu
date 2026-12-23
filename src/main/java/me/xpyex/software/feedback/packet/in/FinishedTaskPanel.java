@@ -22,4 +22,7 @@ public class FinishedTaskPanel {
     private int increasePhrase;  // 增长短语
     private int phraseQuestion;  // 短语类学习时候做题量
     private int phraseQuestionRate;  // 短语类学习正确率
+
+    private String startDate;
+    private String endDate;
 }
