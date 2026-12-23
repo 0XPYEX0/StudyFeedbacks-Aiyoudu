@@ -57,14 +57,6 @@ public class StudentInfo extends AYDPacket {
 
         private final int cardType;
 
-        public String getDisplayName() {
-            return switch (this) {
-                case IN_TRIAL -> "体验卡";
-                case IN_MONTHS -> "月卡";
-                case IN_DAYS -> "日卡";
-            };
-        }
-
         /**
          * 按卡类型数字取展示名称；未知返回 "未知"
          */
@@ -73,6 +65,14 @@ public class StudentInfo extends AYDPacket {
                 if (type.cardType == cardType) return type.getDisplayName();
             }
             return "未知";
+        }
+
+        public String getDisplayName() {
+            return switch (this) {
+                case IN_TRIAL -> "体验卡";
+                case IN_MONTHS -> "月卡";
+                case IN_DAYS -> "日卡";
+            };
         }
     }
 }

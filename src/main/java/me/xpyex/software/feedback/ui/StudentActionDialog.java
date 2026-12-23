@@ -20,7 +20,6 @@ import javax.swing.JTextField;
 import me.xpyex.software.feedback.data.StudentFeedbackHistory;
 import me.xpyex.software.feedback.feedback.FeedbackHistoryManager;
 import me.xpyex.software.feedback.packet.both.StudentInfo;
-import me.xpyex.software.feedback.schedule.ScheduleManager;
 import me.xpyex.software.feedback.tasks.feedback.DeepSeekAnalyzer;
 import me.xpyex.software.feedback.tasks.feedback.StudentInfoCollector;
 import me.xpyex.software.feedback.ui.basic.UiTheme;
@@ -127,9 +126,8 @@ public class StudentActionDialog extends JDialog {
      */
     private void collectOne() {
         List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(student.getStudentId(), 1);
-        String defaultStart = (recent != null && !recent.isEmpty())
-                                  ? ScheduleManager.parseIso(recent.get(0).getDate()).plusDays(1).format(TimeUtil.ISO)
-                                  : TimeUtil.lastWeekStartIso();
+        String defaultStart;
+        defaultStart = recent != null && !recent.isEmpty() ? TimeUtil.parseIso(recent.get(0).getDate()).plusDays(1).format(TimeUtil.ISO) : TimeUtil.lastWeekStartIso();
         JTextField startField = new JTextField(defaultStart, 10);
         JTextField endField = new JTextField(TimeUtil.lastWeekEndIso(), 10);
 

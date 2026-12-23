@@ -57,4 +57,8 @@ public class TimeUtil {
             return null;
         }
     }
+
+    public static String toIso(LocalDate date) {
+        return ISO.format(date);
+    }
 }

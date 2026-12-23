@@ -45,7 +45,7 @@ public class ScheduleDialog extends JDialog {
         } else {
             this.schedule = StudentSchedule.of()
                                 .setStudentId(student.getStudentId())
-                                .setStartDate(ScheduleManager.toIso(today))
+                                .setStartDate(TimeUtil.toIso(today))
                                 .setTotalLessons(30);
         }
         this.schedule.setRealName(student.getRealName());
@@ -131,7 +131,7 @@ public class ScheduleDialog extends JDialog {
                 LogUtil.logNecessary("课时安排：开始日期格式非法（应为 yyyy-MM-dd），已保留上次有效值");
                 startField.setText(schedule.getStartDate() == null ? "" : schedule.getStartDate());
             } else {
-                schedule.setStartDate(ScheduleManager.toIso(parsed));
+                schedule.setStartDate(TimeUtil.toIso(parsed));
             }
         } else {
             schedule.setStartDate(null);

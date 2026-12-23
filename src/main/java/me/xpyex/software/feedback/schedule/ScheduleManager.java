@@ -2,7 +2,6 @@ package me.xpyex.software.feedback.schedule;
 
 import java.io.File;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,7 +29,6 @@ public class ScheduleManager {
      * 课时配置根目录
      */
     public static final String DIR = "data/schedule/";
-    public static final DateTimeFormatter ISO = TimeUtil.ISO;
     private static final Logger log = LoggerFactory.getLogger(ScheduleManager.class.getSimpleName());
     private static final StudentFileStore STORE = StudentFileStore.of(DIR, "");
     @Getter
@@ -73,16 +71,6 @@ public class ScheduleManager {
         return STORE.save(STORE.fileFor(schedule.getRealName(), schedule.getStudentId()), schedule);
     }
 
-    // ==================== 日期辅助 ====================
-
-    public static String toIso(LocalDate date) {
-        return ISO.format(date);
-    }
-
-    public static LocalDate parseIso(String text) {
-        return TimeUtil.parseIso(text);
-    }
-
     // ==================== 剩余课次（数据来源待接入） ====================
 
     /**
@@ -94,13 +82,13 @@ public class ScheduleManager {
     public static int attendedCount(StudentSchedule schedule) {
         if (schedule.getStartDate() == null) return 0;
 
-        LocalDate chargeDate = parseIso(schedule.getStartDate());
+        LocalDate chargeDate = TimeUtil.parseIso(schedule.getStartDate());
         return getStudyDaysAfterDate(schedule.getStudentId(), chargeDate, true);
     }
 
     private static int getStudyDayInMonth(int studentId, LocalDate afterDate, boolean includeTargetDay) {
         // 缓存 key 必须带上「是否包含当天」，否则剩余课次(含当天)和上次反馈至今(不含当天)会共用同一个值
-        String cacheKey = toIso(afterDate) + (includeTargetDay ? "#含" : "#不含");
+        String cacheKey = TimeUtil.toIso(afterDate) + (includeTargetDay ? "#含" : "#不含");
         StudentSchedule schedule = load(studentId);
         if (schedule != null) {
             if (schedule.getCountsInMonthAfterDate() != null) {
@@ -115,7 +103,7 @@ public class ScheduleManager {
         TimeUtil.sleep(100);  // 每一次缓一下，免得AYD死掉了
         AYDResponse response = StudentSignIn.url
                                    .replace("{$student}", studentId + "")
-                                   .replace("{$monthFirstDay}", toIso(computingMonth))  // 计算某个月的打卡天数
+                                   .replace("{$monthFirstDay}", TimeUtil.toIso(computingMonth))  // 计算某个月的打卡天数
                                    .getUrlWithToken().toResponse();
         if (response == null) {
             if (Main.debug)
@@ -132,7 +120,7 @@ public class ScheduleManager {
             long count = studentSignIn.getSignINList().stream()
                              .filter(signIn -> (signIn.getBronzeCount() + signIn.getSilverCount() + signIn.getGoldCount()) > 0)  // 有打卡的日期
                              .filter(signIn -> {
-                                 LocalDate day = parseIso(signIn.getDay());
+                                 LocalDate day = TimeUtil.parseIso(signIn.getDay());
                                  if (day == null) return false;
                                  if (includeTargetDay && !afterDate.isAfter(day))
                                      return true;  // 需要包含当天，只需要 检查天<=打卡天 就可以了
@@ -167,29 +155,34 @@ public class ScheduleManager {
      * @return 上了几次课，或没上课为0
      */
     public static int getStudyDaysAfterDate(int studentId, LocalDate date, boolean includeTargetDay) {
-        String key = studentId + " " + toIso(date);
-        if (!studentCount.containsKey(key)) {
-            int dates = 0;
-            LocalDate firstMonth = date.withDayOfMonth(1);  // 收费那个月开始算
+        // 缓存 key 必须带上「是否包含当天」，否则剩余课次(含当天)和上次反馈至今(不含当天)会共用同一个值
+        String key = studentId + " " + TimeUtil.toIso(date) + (includeTargetDay ? "#含" : "#不含");
+        Integer cached = studentCount.get(key);
+        if (cached != null) return cached;
 
-            LocalDate today = LocalDate.now();
-            if (firstMonth.isAfter(today)) return 0;  // 今天之后的日期，那必然上了0次课
+        LocalDate firstMonth = date.withDayOfMonth(1);  // 收费那个月开始算
 
-            LocalDate computingMonth = firstMonth;
-            while (!computingMonth.isAfter(today)) {  // 只要计算中的这个月份不在今天之后，就算
-                boolean firstMonthOfDate = isSameMonth(date, computingMonth);
-                // 首月从 date 开始算；后续月份整月都在 date 之后，如果不能传当月1号，再按“严格大于”过滤，
-                // 否则每个月的 1 号都会被漏算
-                dates += getStudyDayInMonth(studentId,
-                    firstMonthOfDate ? date : computingMonth,
-                    // 和传入的date同一个月，就给date并且沿用是否含当天；不同月则整月都算
-                    !firstMonthOfDate || includeTargetDay);
-                // 不是首月的情况下，必须传入true，否则每月第一天如果有上课会被吞掉
-                computingMonth = computingMonth.plusMonths(1);  // 加一个月上去计算
-            }
-            studentCount.put(key, dates);
+        LocalDate today = LocalDate.now();
+        if (firstMonth.isAfter(today)) return 0;  // 今天之后的日期，那必然上了0次课
+
+        int dates = 0;
+        LocalDate computingMonth = firstMonth;
+        while (!computingMonth.isAfter(today)) {  // 只要计算中的这个月份不在今天之后，就算
+            if (Thread.currentThread().isInterrupted()) return -999;  // 用户停止任务：不缓存
+            boolean firstMonthOfDate = isSameMonth(date, computingMonth);
+            // 首月从 date 开始算；后续月份整月都在 date 之后，如果不能传当月1号，再按“严格大于”过滤，
+            // 否则每个月的 1 号都会被漏算
+            int monthCount = getStudyDayInMonth(studentId,
+                firstMonthOfDate ? date : computingMonth,
+                // 和传入的date同一个月，就给date并且沿用是否含当天；不同月则整月都算
+                !firstMonthOfDate || includeTargetDay);
+            // 不是首月的情况下，必须传入true，否则每月第一天如果有上课会被吞掉
+            if (monthCount < 0) return -999;  // 请求失败：不写入缓存，避免把失败结果永久当作真实次数
+            dates += monthCount;
+            computingMonth = computingMonth.plusMonths(1);  // 加一个月上去计算
         }
-        return studentCount.get(key);
+        studentCount.put(key, dates);
+        return dates;
     }
 
     private static boolean isSameMonth(LocalDate date, LocalDate computingMonth) {
@@ -201,6 +194,8 @@ public class ScheduleManager {
      */
     public static int remainingLessons(StudentSchedule schedule) {
         if (schedule == null) return 0;
-        return schedule.getTotalLessons() - attendedCount(schedule);
+        int attended = attendedCount(schedule);
+        if (attended < 0) return -999;  // 考勤获取失败，透传失败标记
+        return schedule.getTotalLessons() - attended;
     }
 }

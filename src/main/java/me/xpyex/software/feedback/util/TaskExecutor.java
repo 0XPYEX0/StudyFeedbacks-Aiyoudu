@@ -117,7 +117,7 @@ public class TaskExecutor {
     /**
      * 更新状态（自动适配CLI/GUI）
      */
-    private static void updateStatus(String status) {
+    public static void updateStatus(String status) {
         if (guiFrame != null && statusLabel != null) {
             SwingUtilities.invokeLater(() -> statusLabel.setText(status));
         } else {

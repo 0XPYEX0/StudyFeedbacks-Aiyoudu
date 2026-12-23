@@ -25,8 +25,13 @@ import org.slf4j.LoggerFactory;
   负责从系统读取所有有效学生（有 group 值）并保存在静态 Map 中
  */
 public class StudentReader {
+    /**
+     * 学生展示顺序：先按年级，再按姓名（空姓名排最后）
+     */
+    public static final Comparator<StudentInfo> DISPLAY_ORDER =
+        Comparator.comparingInt(StudentInfo::getGrade)
+            .thenComparing(StudentInfo::getRealName, Comparator.nullsLast(String::compareTo));
     private static final Logger log = LoggerFactory.getLogger(StudentReader.class.getSimpleName());
-
     /**
      * 存储所有有效学生的静态 Map
      * Key: 学生 ID
@@ -34,13 +39,6 @@ public class StudentReader {
      */
     private static final Map<Integer, StudentInfo> studentMap = new ConcurrentHashMap<>();
     private static final Map<String, Integer> groupIdByName = new ConcurrentHashMap<>();
-
-    /**
-     * 学生展示顺序：先按年级，再按姓名（空姓名排最后）
-     */
-    public static final Comparator<StudentInfo> DISPLAY_ORDER =
-        Comparator.comparingInt(StudentInfo::getGrade)
-            .thenComparing(StudentInfo::getRealName, Comparator.nullsLast(String::compareTo));
 
     /**
      * 启动学生读取流程
