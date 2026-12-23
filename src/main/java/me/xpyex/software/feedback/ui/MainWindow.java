@@ -66,7 +66,7 @@ public class MainWindow extends JFrame {
     private static final Comparator<StudentInfo> BY_NAME_ASC =
         Comparator.comparing(StudentInfo::getRealName, Comparator.nullsLast(String::compareTo));
     private static final Comparator<StudentInfo> BY_NAME_DESC =
-        Comparator.comparing(StudentInfo::getRealName, Comparator.nullsLast(Comparator.<String>reverseOrder()));
+        Comparator.comparing(StudentInfo::getRealName, Comparator.nullsLast(Comparator.reverseOrder()));
     /**
      * 学生ID -> 指标结果；地图中不存在的学生表示仍在后台计算中(界面显示占位符)
      */
@@ -92,7 +92,7 @@ public class MainWindow extends JFrame {
     /**
      * 指标计算中的占位文本
      */
-    private static final String METRIC_COMPUTING = "…";
+    private static final String METRIC_COMPUTING = "...";
     public static MainWindow current;
     private static Comparator<StudentInfo> studentOrder = StudentReader.DISPLAY_ORDER;  // 排序
     private final Set<Integer> selectedIds = new LinkedHashSet<>();
@@ -148,7 +148,7 @@ public class MainWindow extends JFrame {
      * 上次反馈至今上课次数排序键
      */
     private static Integer feedbackKey(StudentInfo student) {
-        return metricKey(student, StudentMetrics::feedbackDays);
+        return metricKey(student, StudentMetrics::feedbackWeeks);
     }
 
     /**
@@ -204,7 +204,7 @@ public class MainWindow extends JFrame {
         }
 
         Integer feedbackDays = null;
-        Long feedbackWeeks = null;
+        Integer feedbackWeeks = null;
         List<StudentFeedbackHistory.Record> recent = FeedbackHistoryManager.recent(studentId, 1);
         if (recent != null && !recent.isEmpty()) {
             LocalDate lastDay = TimeUtil.parseIso(recent.get(0).getDate());
@@ -212,10 +212,10 @@ public class MainWindow extends JFrame {
                 int day = ScheduleManager.getStudyDaysAfterDate(studentId, lastDay, false);
 
                 WeekFields wf = WeekFields.ISO; // 周一为一周起点
-                long weeksBetween = ChronoUnit.WEEKS.between(
+                int weeksBetween = Math.toIntExact(ChronoUnit.WEEKS.between(
                     lastDay.with(wf.dayOfWeek(), 1),   // 各自所在周的周一
                     LocalDate.now().with(wf.dayOfWeek(), 1)
-                ) - 1;
+                ) - 1);
                 feedbackDays = day;
                 feedbackWeeks = weeksBetween;
             }
@@ -557,8 +557,8 @@ public class MainWindow extends JFrame {
         header.add(sortableHeader("剩余课次", BY_REMAINING_ASC, BY_REMAINING_DESC));
         header.add(headerLabel("课时安排"));
         header.add(headerLabel("学案设置"));
-        header.add(headerLabel("反馈相关"));
         header.add(headerLabel("AI学情"));
+        header.add(headerLabel("反馈相关"));
         header.add(sortableHeader("上次反馈至今(次)", BY_FEEDBACK_ASC, BY_FEEDBACK_DESC));
         return header;
     }
@@ -637,9 +637,9 @@ public class MainWindow extends JFrame {
         // 第4-7列 操作按钮
         JButton btnSchedule = new JButton("课时安排");
         JButton btnStudy = new JButton("学案设置");
-        JButton btnFeedback = new JButton("反馈相关");
         JButton btnAiStudy = new JButton("AI学情");
-        for (JButton b : new JButton[]{btnSchedule, btnStudy, btnFeedback, btnAiStudy}) {
+        JButton btnFeedback = new JButton("反馈相关");
+        for (JButton b : new JButton[]{btnSchedule, btnStudy, btnAiStudy, btnFeedback}) {
             b.setFont(UiTheme.plain(12));
             row.add(b);
         }
@@ -740,6 +740,6 @@ public class MainWindow extends JFrame {
     /**
      * 单行指标计算结果：remaining / feedbackDays 为 null 表示无课时配置 / 无历史反馈
      */
-    private record StudentMetrics(Integer remaining, Integer feedbackDays, Long feedbackWeeks) {
+    private record StudentMetrics(Integer remaining, Integer feedbackDays, Integer feedbackWeeks) {
     }
 }
